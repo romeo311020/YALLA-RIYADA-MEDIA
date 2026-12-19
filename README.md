@@ -15,4 +15,15 @@ Local only, in `public/fonts/` (SIL OFL licenses included).
 ## Status
 - [x] Phase 1: font inspection
 - [x] Phase 2 (part 1): scaffold, design tokens, RTL/LTR, login form, protected routing
-- [ ] Phase 3+: schema, RLS, storage, uploads, library, team, dashboard data, integration
+- [x] Phase 3: schema, triggers, RLS, storage buckets (SQL written, run in Supabase)
+- [ ] Phase 4+: uploads, library, team, dashboard data, integration
+
+## Database setup (Phase 3)
+Run in Supabase -> SQL Editor, in this order, one file at a time:
+1. `supabase/migrations/20260101000001_schema.sql`
+2. `supabase/migrations/20260101000002_functions_triggers.sql`
+3. `supabase/migrations/20260101000003_rls_storage.sql`
+4. Create the first user (Authentication -> Users -> Add user), then run `supabase/policies/bootstrap_first_admin.sql`.
+
+Also: Authentication -> Sign In / Providers -> turn OFF "Allow new users to sign up".
+Security model: new accounts are inactive viewers until an admin activates them; roles never come from user metadata.
