@@ -16,7 +16,8 @@ Local only, in `public/fonts/` (SIL OFL licenses included).
 - [x] Phase 1: font inspection
 - [x] Phase 2 (part 1): scaffold, design tokens, RTL/LTR, login form, protected routing
 - [x] Phase 3: schema, triggers, RLS, storage buckets (SQL written, run in Supabase)
-- [ ] Phase 4+: uploads, library, team, dashboard data, integration
+- [x] Phase 4: upload center (validation, queue, resumable upload) + real dashboard stats
+- [ ] Phase 5+: media library, team, activity page, settings, integration
 
 ## Database setup (Phase 3)
 Run in Supabase -> SQL Editor, in this order, one file at a time:

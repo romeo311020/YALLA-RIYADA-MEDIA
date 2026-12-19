@@ -4,6 +4,7 @@ import { I18nProvider } from './contexts/I18nContext'
 import AppLayout from './layouts/AppLayout'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
+import UploadCenter from './pages/UploadCenter'
 
 export default function App() {
   return (
@@ -14,6 +15,7 @@ export default function App() {
             <Route path="/login" element={<Login />} />
             <Route element={<AppLayout />}>
               <Route index element={<Dashboard />} />
+              <Route path="upload" element={<UploadCenter />} />
             </Route>
           </Routes>
         </BrowserRouter>
