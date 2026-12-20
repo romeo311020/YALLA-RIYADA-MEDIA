@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import type Hls from 'hls.js'
 import {
-  Download, Loader2, Maximize, Minimize, Pause, PictureInPicture2, Play, RotateCcw, RotateCw, Settings, Volume2, VolumeX,
+  Download, Loader2, Shield, ShieldOff, Maximize, Minimize, Pause, PictureInPicture2, Play, RotateCcw, RotateCw, Settings, Volume2, VolumeX,
 } from 'lucide-react'
 import { useI18n } from '../../contexts/I18nContext'
 import { logoUrl, type Brand } from '../../services/brand'
@@ -72,6 +72,7 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title: 
   const [level, setLevel] = useState(-1)
   const [attempt, setAttempt] = useState(0)
   const [frameKey, setFrameKey] = useState(0)
+  const [shield, setShield] = useState(true) // block popups / redirects coming from external player pages
 
   const isLive = live || duration === Infinity
   const accent = { '--acc': brand.accent_color } as CSSProperties
@@ -201,8 +202,9 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title: 
       <div ref={box} dir="ltr" style={accent} className={`relative w-full bg-black overflow-hidden flex flex-col ${full ? 'h-full' : ''} ${className}`}>
         <div className={`relative w-full bg-black ${full ? 'flex-1 min-h-0' : 'aspect-video'}`}>
           <iframe
-            key={frameKey} src={src} title="" className="absolute inset-0 w-full h-full border-0"
+            key={`${frameKey}${shield}`} src={src} title="" className="absolute inset-0 w-full h-full border-0"
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"
+            sandbox={kind === 'iframe' && shield ? 'allow-scripts allow-same-origin allow-presentation allow-forms' : undefined}
           />
           {kind === 'iframe' && showLogo && <LogoMark brand={brand} />}
         </div>
@@ -213,6 +215,13 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title: 
             </span>
           )}
           <span className="flex-1" />
+          {kind === 'iframe' && (
+            <button type="button" onClick={() => setShield((v) => !v)} aria-pressed={shield}
+              title={shield ? 'حماية من النوافذ المنبثقة: مفعّلة' : 'الحماية متوقفة'}
+              className={`grid place-items-center w-9 h-9 rounded-md transition-colors hover:bg-white/10 ${shield ? 'text-[var(--acc)]' : 'text-white/50'}`}>
+              {shield ? <Shield className="w-4 h-4" /> : <ShieldOff className="w-4 h-4" />}
+            </button>
+          )}
           <button type="button" onClick={() => setFrameKey((n) => n + 1)} aria-label={t('retry')} className="grid place-items-center w-9 h-9 rounded-md text-white/80 hover:text-white hover:bg-white/10 transition-colors">
             <RotateCcw className="w-4 h-4" />
           </button>
