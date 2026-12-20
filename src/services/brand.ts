@@ -1,4 +1,5 @@
 import { client } from './supabase'
+import { publicPath } from '../utils/urls'
 
 export type LogoPosition = 'tl' | 'tr' | 'bl' | 'br'
 
@@ -35,5 +36,5 @@ export async function saveBrand(b: Brand): Promise<boolean> {
 
 export function logoUrl(b: Brand): string | null {
   if (!b.logo_path) return null
-  return client().storage.from('media-public').getPublicUrl(b.logo_path).data.publicUrl
+  return publicPath(b.logo_path)
 }

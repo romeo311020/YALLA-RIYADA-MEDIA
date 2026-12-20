@@ -9,6 +9,7 @@ import Library from './pages/Library'
 import Links from './pages/Links'
 import Streams from './pages/Streams'
 import BrandSettings from './pages/BrandSettings'
+import Ads from './pages/Ads'
 import PublicShare from './pages/PublicShare'
 import PublicLive from './pages/PublicLive'
 
@@ -29,6 +30,7 @@ export default function App() {
               <Route path="library" element={<Library />} />
               <Route path="links" element={<Links />} />
               <Route path="streams" element={<Streams />} />
+              <Route path="ads" element={<Ads />} />
               <Route path="brand" element={<BrandSettings />} />
             </Route>
           </Routes>

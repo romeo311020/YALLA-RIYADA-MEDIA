@@ -1,0 +1,64 @@
+// Vercel serverless function: public data for a live stream page (+ optional pre-roll ad).
+// The stream URL is only returned while the stream status is "live".
+import { createClient } from '@supabase/supabase-js'
+
+declare const process: { env: Record<string, string | undefined> }
+
+const SIGNED_SECONDS = 2 * 60 * 60
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function resolveAd(admin: any, adId: string | null, adOff: boolean, scope: 'video' | 'live') {
+  if (adOff) return null
+  const cols = 'id,kind,file_id,external_url,click_url,skip_after,image_seconds'
+  let ad = null
+  if (adId) {
+    const { data } = await admin.from('ads').select(cols).eq('id', adId).eq('is_active', true).maybeSingle()
+    ad = data
+  } else {
+    const { data } = await admin.from('ads').select(cols).eq('is_default', true).eq('is_active', true)
+      .in('scope', [scope, 'both']).order('created_at', { ascending: true }).limit(1)
+    ad = data && data.length ? data[0] : null
+  }
+  if (!ad) return null
+  let url: string | null = null
+  if (ad.file_id) {
+    const { data: f } = await admin.from('media_files').select('storage_bucket,storage_path,deleted_at').eq('id', ad.file_id).maybeSingle()
+    if (!f || f.deleted_at) return null
+    if (f.storage_bucket === 'media-public') url = `/${f.storage_path}`
+    else {
+      const s = await admin.storage.from(f.storage_bucket).createSignedUrl(f.storage_path, SIGNED_SECONDS)
+      url = s.data?.signedUrl ?? null
+    }
+  } else url = ad.external_url
+  if (!url) return null
+  return { id: ad.id, kind: ad.kind, url, click_url: ad.click_url, skip_after: ad.skip_after, image_seconds: ad.image_seconds }
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export default async function handler(req: any, res: any) {
+  res.setHeader('Cache-Control', 'no-store')
+  if (req.method !== 'POST') return res.status(405).json({ status: 'error', reason: 'method' })
+
+  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url || !key) return res.status(200).json({ status: 'error', reason: 'server_not_configured' })
+
+  let body = req.body
+  if (typeof body === 'string') { try { body = JSON.parse(body) } catch { body = {} } }
+  const slug = String(body?.slug ?? '').slice(0, 40)
+  if (!/^[A-Za-z0-9]{6,40}$/.test(slug)) return res.status(200).json({ status: 'not_found' })
+
+  const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
+  const { data: s } = await admin.from('live_streams')
+    .select('title,description,status,scheduled_at,show_logo,source_type,source_url,ad_id,ad_off')
+    .eq('slug', slug).eq('is_active', true).maybeSingle()
+  if (!s) return res.status(200).json({ status: 'not_found' })
+
+  const isLive = s.status === 'live'
+  const ad = isLive ? await resolveAd(admin, s.ad_id ?? null, Boolean(s.ad_off), 'live') : null
+
+  return res.status(200).json({
+    status: 'ok', title: s.title, description: s.description, live_status: s.status, scheduled_at: s.scheduled_at,
+    show_logo: s.show_logo, source_type: s.source_type, source_url: isLive ? s.source_url : null, ad,
+  })
+}

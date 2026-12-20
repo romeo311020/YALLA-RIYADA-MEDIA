@@ -8,24 +8,46 @@
   body {
     @apply bg-ink text-white font-ui antialiased;
     font-synthesis: none; /* never fake bold/italic */
+    background-image: radial-gradient(1100px 440px at 100% -10%, rgba(184, 255, 59, 0.05), transparent 65%);
+    background-repeat: no-repeat;
   }
   h1, h2, h3, .font-brand { @apply font-display; }
+  ::selection { background: rgba(184, 255, 59, 0.28); }
   :focus-visible { outline: 2px solid #B8FF3B; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
 }
 
 @layer components {
-  .card { @apply bg-navy-900 border border-line rounded-card; }
+  .card { @apply bg-navy-900/90 border border-line rounded-card; }
   .input {
-    @apply w-full h-11 rounded-lg bg-navy-800 border border-line px-3 text-sm
-           placeholder:text-muted focus:border-lime focus:outline-none;
+    @apply w-full h-11 rounded-[10px] bg-navy-800 border border-line px-3 text-sm
+           placeholder:text-muted focus:border-lime focus:outline-none transition-colors;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg
-           bg-lime text-ink font-semibold text-sm hover:bg-lime-dim
+    @apply inline-flex items-center justify-center gap-2 h-11 px-5 rounded-[10px]
+           bg-lime text-ink font-bold text-sm hover:bg-[#c9ff63]
            disabled:opacity-50 disabled:cursor-not-allowed transition-colors;
+    box-shadow: 0 10px 28px -12px rgba(184, 255, 59, 0.55);
   }
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 h-9 px-3 rounded-lg
-           border border-line text-sm text-white/80 hover:bg-white/5 transition-colors;
+    @apply inline-flex items-center justify-center gap-2 h-9 px-3 rounded-[10px]
+           border border-line text-sm text-white/80 hover:bg-white/5 hover:text-white transition-colors;
+  }
+  /* Pitch markings: the one signature motif (centre circle + halfway line), almost invisible */
+  .pitch-bg {
+    background-color: #05070C;
+    background-image:
+      radial-gradient(900px 420px at 90% -10%, rgba(184, 255, 59, 0.08), transparent 60%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='640' viewBox='0 0 640 640' fill='none' stroke='%23ffffff' stroke-opacity='.05' stroke-width='2'%3E%3Ccircle cx='320' cy='320' r='120'/%3E%3Cline x1='0' y1='320' x2='640' y2='320'/%3E%3Ccircle cx='320' cy='320' r='4' fill='%23ffffff' fill-opacity='.08'/%3E%3C/svg%3E");
+    background-size: auto, 640px 640px;
+    background-position: 0 0, center;
+    background-repeat: no-repeat, repeat;
+  }
+  /* Cinema stage for public players */
+  .stage {
+    @apply rounded-2xl ring-1 ring-white/10;
+    box-shadow: 0 40px 120px -40px rgba(184, 255, 59, 0.22), 0 20px 60px -20px rgba(0, 0, 0, 0.9);
   }
 }

@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useI18n } from '../contexts/I18nContext'
 import { DEFAULT_BRAND, loadBrand, logoUrl, saveBrand, type Brand, type LogoPosition } from '../services/brand'
 import { client } from '../services/supabase'
+import { publicPath } from '../utils/urls'
 import { loadSettings } from '../services/settings'
 import { loadStats } from '../services/stats'
 import { uploadOne } from '../services/uploader'
@@ -35,7 +36,7 @@ export default function BrandSettings() {
   if (!ready) return <div className="card p-6 text-center text-muted">{t('loading')}</div>
 
   const set = <K extends keyof Brand>(k: K, v: Brand[K]) => setBrand((b) => ({ ...b, [k]: v }))
-  const url = (p: string) => client().storage.from('media-public').getPublicUrl(p).data.publicUrl
+  const url = (p: string) => publicPath(p)
 
   async function upload(file: File) {
     setBusy(true); setMsg(null)

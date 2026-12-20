@@ -3,8 +3,9 @@ import { Loader2 } from 'lucide-react'
 import Modal from './Modal'
 import CopyButton from './CopyButton'
 import { useI18n } from '../contexts/I18nContext'
+import { listAds, type Ad } from '../services/ads'
 import {
-  createShare, embedCode, findOpenLink, shareUrl, updateShare, type ShareInput, type ShareLink,
+  createShare, embedCode, findOpenLink, setShareAd, shareUrl, updateShare, type ShareInput, type ShareLink,
 } from '../services/shares'
 
 type Preset = 'none' | '1h' | '24h' | '7d' | '30d' | 'custom'
@@ -33,6 +34,8 @@ export default function LinkDialog({ fileId, fileName, directUrl, link, onClose,
   const [maxViews, setMaxViews] = useState(link?.max_views ? String(link.max_views) : '')
   const [download, setDownload] = useState(link?.allow_download ?? true)
   const [logo, setLogo] = useState(link?.show_logo ?? true)
+  const [ads, setAds] = useState<Ad[]>([])
+  const [adSel, setAdSel] = useState(link?.ad_off ? 'off' : link?.ad_id ?? '')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [slug, setSlug] = useState<string | null>(null)
@@ -53,6 +56,8 @@ export default function LinkDialog({ fileId, fileName, directUrl, link, onClose,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tick, advanced])
 
+  useEffect(() => { if (advanced) void listAds().then(setAds).catch(() => setAds([])) }, [advanced])
+
   function expiresAt(): string | null {
     if (preset === 'none') return null
     if (preset === 'custom') return custom ? new Date(custom).toISOString() : null
@@ -72,11 +77,13 @@ export default function LinkDialog({ fileId, fileName, directUrl, link, onClose,
         title: input.title || null, expires_at: input.expires_at, max_views: input.max_views,
         allow_download: download, show_logo: logo,
       }, { password, clearPassword: clearPw })
+      if (!code) await setShareAd(link.id, adSel && adSel !== 'off' ? adSel : null, adSel === 'off')
       setBusy(false)
       if (code) return setErr(t(code === 'shortPw' ? 'err_shortPw' : code === 'perm' ? 'err_perm2' : 'err_generic2'))
       onSaved(); onClose()
     } else if (fileId) {
       const r = await createShare(fileId, input)
+      if (r.id && adSel) await setShareAd(r.id, adSel !== 'off' ? adSel : null, adSel === 'off')
       setBusy(false)
       if (r.error || !r.slug) return setErr(t(r.error === 'shortPw' ? 'err_shortPw' : r.error === 'perm' ? 'err_perm2' : 'err_generic2'))
       setSlug(r.slug); onSaved()
@@ -179,6 +186,14 @@ export default function LinkDialog({ fileId, fileName, directUrl, link, onClose,
         <div className="flex flex-wrap gap-x-6 gap-y-2">
           <label className="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#B8FF3B]" checked={download} onChange={(e) => setDownload(e.target.checked)} /> {t('allowDownload')}</label>
           <label className="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#B8FF3B]" checked={logo} onChange={(e) => setLogo(e.target.checked)} /> {t('showLogo')}</label>
+        </div>
+        <div className="space-y-1.5">
+          <label className="text-sm text-muted" htmlFor="la">{t('adSelect')}</label>
+          <select id="la" className="input" value={adSel} onChange={(e) => setAdSel(e.target.value)}>
+            <option value="">{t('adSelDefault')}</option>
+            <option value="off">{t('adSelNone')}</option>
+            {ads.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+          </select>
         </div>
         {err && <p role="alert" className="text-sm text-red-400">{err}</p>}
         <button className="btn-primary w-full" disabled={busy}>{busy && <Loader2 className="w-4 h-4 animate-spin" />}{link ? t('save') : t('createLink')}</button>

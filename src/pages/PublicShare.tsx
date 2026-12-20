@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
-import { AlertTriangle, Clock, Eye, Loader2, Lock, ShieldOff, FileQuestion, Download } from 'lucide-react'
+import { AlertTriangle, Clock, Download, Eye, FileQuestion, Loader2, Lock, ShieldOff } from 'lucide-react'
+import AdGate from '../components/player/AdGate'
 import BrandPlayer from '../components/player/BrandPlayer'
 import PublicShell from '../components/player/PublicShell'
 import { useI18n } from '../contexts/I18nContext'
@@ -20,6 +21,7 @@ export default function PublicShare({ embed = false }: { embed?: boolean }) {
   const [res, setRes] = useState<Resolved | null>(null)
   const [pw, setPw] = useState('')
   const [busy, setBusy] = useState(false)
+  const stage = embed ? '' : 'stage'
 
   useEffect(() => { void loadBrand().then(setBrand).catch(() => undefined) }, [])
   useEffect(() => {
@@ -27,6 +29,8 @@ export default function PublicShare({ embed = false }: { embed?: boolean }) {
     void resolveShare(slug, '').then((r) => { if (!off) setRes(r) })
     return () => { off = true }
   }, [slug])
+  // tab title: only a title the link owner chose; never the platform or file name
+  useEffect(() => { document.title = res && res.status === 'ok' && res.title ? res.title : '▶' }, [res])
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -42,19 +46,20 @@ export default function PublicShare({ embed = false }: { embed?: boolean }) {
   } else if (res.status === 'ok') {
     const kind = res.kind === 'audio' ? 'audio' : res.kind === 'video' ? 'video' : null
     body = kind ? (
-      <div className="w-full space-y-3">
-        <BrandPlayer src={res.url} kind={kind} brand={brand} showLogo={res.show_logo} title={embed ? res.title : undefined} downloadUrl={res.download_url} />
-        {!embed && <h1 className="text-xl font-bold" dir="auto">{res.title}</h1>}
-      </div>
+      <AdGate ad={res.ad} brand={brand} className={stage}>
+        {(o) => (
+          <BrandPlayer src={res.url} kind={kind} brand={brand} showLogo={res.show_logo} downloadUrl={res.download_url}
+            autoPlay={o.autoPlay} startMuted={o.startMuted} className={stage} />
+        )}
+      </AdGate>
     ) : res.kind === 'image' ? (
-      <div className="relative w-full space-y-3">
-        <img src={res.url} alt={res.title} className="w-full rounded-card border border-line" />
-        {!embed && <h1 className="text-xl font-bold" dir="auto">{res.title}</h1>}
+      <div className="relative w-full flex flex-col items-center gap-4">
+        <img src={res.url} alt="" className={`max-h-[85vh] w-auto max-w-full ${stage}`} />
         {res.download_url && <a className="btn-primary w-fit" href={res.download_url}><Download className="w-4 h-4" /> {t('pl_download')}</a>}
       </div>
     ) : (
-      <div className="card p-8 text-center space-y-4">
-        <h1 className="text-xl font-bold" dir="auto">{res.title}</h1>
+      <div className="card p-8 max-w-md mx-auto text-center space-y-4">
+        <h1 className="text-lg font-bold break-words" dir="auto">{res.title ?? res.file_name}</h1>
         {res.download_url
           ? <a className="btn-primary mx-auto w-fit" href={res.download_url}><Download className="w-4 h-4" /> {t('pl_download')}</a>
           : <a className="btn-primary mx-auto w-fit" href={res.url} target="_blank" rel="noopener noreferrer">{t('pub_open')}</a>}

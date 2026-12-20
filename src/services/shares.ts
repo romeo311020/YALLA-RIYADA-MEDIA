@@ -1,4 +1,5 @@
 import { client } from './supabase'
+import type { PlayerAd } from './ads'
 
 export interface ShareLink {
   id: string
@@ -15,11 +16,13 @@ export interface ShareLink {
   created_by: string | null
   created_at: string
   last_viewed_at: string | null
+  ad_id: string | null
+  ad_off: boolean
   media_files: { name: string; kind: string } | null
 }
 
 const COLS =
-  'id,slug,file_id,title,has_password,expires_at,max_views,view_count,allow_download,show_logo,is_active,created_by,created_at,last_viewed_at,media_files(name,kind)'
+  'id,slug,file_id,title,has_password,expires_at,max_views,view_count,allow_download,show_logo,is_active,created_by,created_at,last_viewed_at,ad_id,ad_off,media_files(name,kind)'
 
 export async function listShares(): Promise<ShareLink[]> {
   const { data, error } = await client().from('share_links').select(COLS).order('created_at', { ascending: false }).limit(500)
@@ -51,13 +54,14 @@ export function errCode(message: string | undefined): string {
   return 'generic'
 }
 
-export async function createShare(fileId: string, i: ShareInput): Promise<{ slug?: string; error?: string }> {
+export async function createShare(fileId: string, i: ShareInput): Promise<{ slug?: string; id?: string; error?: string }> {
   const { data, error } = await client().rpc('yr_create_share_link', {
     p_file_id: fileId, p_title: i.title || null, p_password: i.password || null, p_expires_at: i.expires_at,
     p_max_views: i.max_views, p_allow_download: i.allow_download, p_show_logo: i.show_logo,
   })
   if (error) return { error: errCode(error.message) }
-  return { slug: (data as { slug: string }).slug }
+  const d = data as { slug: string; id: string }
+  return { slug: d.slug, id: d.id }
 }
 
 export async function updateShare(
@@ -82,7 +86,7 @@ export const embedCode = (path: string) =>
 // ---- public resolve (anonymous, through the Edge Function) ----
 export type ResolveStatus = 'not_found' | 'disabled' | 'expired' | 'limit' | 'password_required' | 'wrong_password' | 'locked' | 'error'
 export type Resolved =
-  | { status: 'ok'; title: string; kind: string; mime: string; duration: number | null; show_logo: boolean; url: string; download_url: string | null }
+  | { status: 'ok'; title: string | null; file_name: string; kind: string; mime: string; duration: number | null; show_logo: boolean; url: string; download_url: string | null; ad: PlayerAd | null }
   | { status: ResolveStatus; reason?: string }
 
 const inflight = new Map<string, Promise<Resolved>>()
@@ -110,4 +114,9 @@ export async function findOpenLink(fileId: string): Promise<string | null> {
     .eq('file_id', fileId).eq('is_active', true).eq('has_password', false)
     .is('expires_at', null).is('max_views', null).order('created_at', { ascending: true }).limit(1)
   return data && data.length ? (data[0].slug as string) : null
+}
+
+export async function setShareAd(id: string, adId: string | null, adOff: boolean): Promise<boolean> {
+  const { error } = await client().rpc('yr_set_share_ad', { p_id: id, p_ad_id: adId, p_ad_off: adOff })
+  return !error
 }

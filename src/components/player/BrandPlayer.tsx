@@ -17,6 +17,7 @@ interface Props {
   live?: boolean
   downloadUrl?: string | null
   autoPlay?: boolean
+  startMuted?: boolean // autoplay muted (default) or with sound, e.g. right after a user click
   className?: string
 }
 
@@ -47,7 +48,7 @@ export function LogoMark({ brand, lifted }: { brand: Brand; lifted?: boolean }) 
   )
 }
 
-export default function BrandPlayer({ src, kind, brand, showLogo = true, title, live = false, downloadUrl, autoPlay = false, className = '' }: Props) {
+export default function BrandPlayer({ src, kind, brand, showLogo = true, title, live = false, downloadUrl, autoPlay = false, startMuted = true, className = '' }: Props) {
   const { t } = useI18n()
   const box = useRef<HTMLDivElement>(null)
   const vid = useRef<HTMLVideoElement>(null)
@@ -59,7 +60,7 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title, 
   const [duration, setDuration] = useState(0)
   const [buffered, setBuffered] = useState(0)
   const [volume, setVolume] = useState(1)
-  const [muted, setMuted] = useState(autoPlay)
+  const [muted, setMuted] = useState(autoPlay && startMuted)
   const [rate, setRate] = useState(1)
   const [busy, setBusy] = useState(true)
   const [waiting, setWaiting] = useState(false) // live stream not available yet, retrying
@@ -82,7 +83,7 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title, 
     let retry: number | undefined
     setError(false); setWaiting(false); setBusy(true); setLevels([]); setLevel(-1)
 
-    if (kind !== 'hls') { v.src = src; v.load(); return }
+    if (kind !== 'hls') { v.src = src; v.load(); if (autoPlay) void v.play().catch(() => undefined); return }
 
     void import('hls.js').then(({ default: HlsLib }) => {
       if (cancelled) return
@@ -200,6 +201,11 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title, 
           sandbox={kind === 'iframe' ? 'allow-scripts allow-same-origin allow-presentation' : undefined}
         />
         {showLogo && <LogoMark brand={brand} />}
+        {live && (
+          <span className={`absolute top-3 ${brand.logo_position.endsWith('l') ? 'end-3' : 'start-3'} h-6 px-2 inline-flex items-center gap-1.5 rounded bg-signal text-[11px] font-bold text-white pointer-events-none`}>
+            <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" /> {t('pl_live2')}
+          </span>
+        )}
       </div>
     )
   }

@@ -1,4 +1,5 @@
 import { client } from './supabase'
+import type { PlayerAd } from './ads'
 
 export type LiveStatus = 'scheduled' | 'live' | 'ended'
 export type SourceType = 'hls' | 'youtube' | 'iframe'
@@ -15,9 +16,11 @@ export interface LiveStream {
   show_logo: boolean
   is_active: boolean
   created_at: string
+  ad_id: string | null
+  ad_off: boolean
 }
 
-const COLS = 'id,slug,title,description,source_type,source_url,status,scheduled_at,show_logo,is_active,created_at'
+const COLS = 'id,slug,title,description,source_type,source_url,status,scheduled_at,show_logo,is_active,created_at,ad_id,ad_off'
 
 export async function listStreams(): Promise<LiveStream[]> {
   const { data, error } = await client().from('live_streams').select(COLS).order('created_at', { ascending: false })
@@ -25,7 +28,7 @@ export async function listStreams(): Promise<LiveStream[]> {
   return (data ?? []) as LiveStream[]
 }
 
-export type StreamInput = Pick<LiveStream, 'title' | 'description' | 'source_type' | 'source_url' | 'scheduled_at' | 'show_logo'>
+export type StreamInput = Pick<LiveStream, 'title' | 'description' | 'source_type' | 'source_url' | 'scheduled_at' | 'show_logo' | 'ad_id' | 'ad_off'>
 
 export async function createStream(i: StreamInput): Promise<string | null> {
   const { error } = await client().from('live_streams').insert(i)
@@ -51,12 +54,17 @@ export interface PublicLive {
   show_logo?: boolean
   source_type?: SourceType
   source_url?: string | null
+  ad?: PlayerAd | null
 }
 
 export async function getLive(slug: string): Promise<PublicLive> {
-  const { data, error } = await client().rpc('yr_get_live', { p_slug: slug })
-  if (error || !data) return { status: 'not_found' }
-  return data as PublicLive
+  try {
+    const r = await fetch('/api/live-resolve', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug }),
+    })
+    const j = (await r.json()) as PublicLive & { status: string }
+    return j.status === 'ok' ? j : { status: 'not_found' }
+  } catch { return { status: 'not_found' } }
 }
 
 /** Guess the best source type from a pasted URL. */

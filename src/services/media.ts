@@ -1,4 +1,5 @@
 import { client } from './supabase'
+import { publicAbsolute, publicPath } from '../utils/urls'
 
 export interface MediaRow {
   id: string
@@ -27,7 +28,7 @@ export async function listMedia(opts: { q?: string; kind?: string; limit?: numbe
 /** Playback URL for staff previews (public URL, or a short-lived signed URL for private files). */
 export async function previewUrl(f: Pick<MediaRow, 'storage_bucket' | 'storage_path'>): Promise<string | null> {
   const s = client().storage.from(f.storage_bucket)
-  if (f.storage_bucket === 'media-public') return s.getPublicUrl(f.storage_path).data.publicUrl
+  if (f.storage_bucket === 'media-public') return publicPath(f.storage_path)
   const { data, error } = await s.createSignedUrl(f.storage_path, 3600)
   return error ? null : data.signedUrl
 }
@@ -37,7 +38,7 @@ const PUBLIC_EXT = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'avif', 'mp4', '
 /** Permanent direct URL. Only exists for files in the public bucket. */
 export function publicFileUrl(f: Pick<MediaRow, 'storage_bucket' | 'storage_path'>): string | null {
   if (f.storage_bucket !== 'media-public') return null
-  return client().storage.from('media-public').getPublicUrl(f.storage_path).data.publicUrl
+  return publicAbsolute(f.storage_path)
 }
 
 export function canMakePublic(f: Pick<MediaRow, 'storage_path'>): boolean {

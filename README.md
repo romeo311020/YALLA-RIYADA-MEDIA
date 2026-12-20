@@ -51,3 +51,9 @@ Supabase/Vercel cannot ingest RTMP themselves.
 ## Phase 5c: one-click permanent links, direct URLs, member sharing
 1. Supabase SQL Editor: run `supabase/migrations/20260101000006_members_share.sql`.
 2. `api/make-public.ts` (Vercel) converts private files to the public bucket. It needs the same `SUPABASE_SERVICE_ROLE_KEY` env var.
+
+## Phase 6: ads, domain links, new design
+1. SQL Editor: run `supabase/migrations/20260101000007_ads.sql`.
+2. Public files are now served from your own domain: `/media/...` is proxied to storage by `vercel.json`.
+3. `api/live-resolve.ts` serves live stream pages (+ ads); `api/share-resolve.ts` serves share links (+ ads). Both use `SUPABASE_SERVICE_ROLE_KEY`.
+4. Ads page (`/ads`): create image/video ads, attach one to a link or stream, or make one the default.

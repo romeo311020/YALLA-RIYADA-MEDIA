@@ -28,7 +28,7 @@ export default function Login() {
   }
 
   return (
-    <main className="min-h-screen grid place-items-center px-4 bg-gradient-to-b from-ink to-navy-900">
+    <main className="min-h-screen grid place-items-center px-4 pitch-bg">
       <div className="w-full max-w-sm">
         <div className="flex justify-between items-center mb-8">
           <Brand />

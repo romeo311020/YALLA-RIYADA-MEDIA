@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { CalendarClock, FileQuestion, Loader2, RadioTower } from 'lucide-react'
+import AdGate from '../components/player/AdGate'
 import BrandPlayer from '../components/player/BrandPlayer'
 import PublicShell from '../components/player/PublicShell'
 import { useI18n } from '../contexts/I18nContext'
@@ -12,9 +13,10 @@ export default function PublicLivePage({ embed = false }: { embed?: boolean }) {
   const { t, lang } = useI18n()
   const [brand, setBrand] = useState<Brand>(DEFAULT_BRAND)
   const [live, setLive] = useState<PublicLive | null>(null)
-  const lastSrc = useRef<string | null>(null)
+  const stage = embed ? '' : 'stage'
 
   useEffect(() => { void loadBrand().then(setBrand).catch(() => undefined) }, [])
+  useEffect(() => { document.title = '▶' }, [])
 
   // poll so the page flips to the player the moment the stream goes live (and back when it ends)
   useEffect(() => {
@@ -33,16 +35,14 @@ export default function PublicLivePage({ embed = false }: { embed?: boolean }) {
   } else if (live.live_status === 'live' && live.source_url) {
     const yt = live.source_type === 'youtube' ? youtubeId(live.source_url) : null
     const src = yt ? `https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&rel=0&modestbranding=1&playsinline=1` : live.source_url
-    lastSrc.current = src
+    const kind = live.source_type === 'iframe' ? 'iframe' : yt ? 'youtube' : 'hls'
     body = (
-      <div className="w-full space-y-3">
-        <BrandPlayer key={src} src={src} kind={live.source_type === 'iframe' ? 'iframe' : yt ? 'youtube' : 'hls'} brand={brand} showLogo={live.show_logo ?? true}
-          live autoPlay title={embed ? live.title : undefined} />
-        {!embed && <>
-          <h1 className="text-xl font-bold" dir="auto">{live.title}</h1>
-          {live.description && <p className="text-sm text-muted whitespace-pre-line" dir="auto">{live.description}</p>}
-        </>}
-      </div>
+      <AdGate key={src} ad={live.ad} live brand={brand} className={stage}>
+        {(o) => (
+          <BrandPlayer key={src} src={src} kind={kind} brand={brand} showLogo={live.show_logo ?? true}
+            live autoPlay={o.autoPlay} startMuted={o.startMuted} className={stage} />
+        )}
+      </AdGate>
     )
   } else {
     const ended = live.live_status === 'ended'
@@ -50,11 +50,12 @@ export default function PublicLivePage({ embed = false }: { embed?: boolean }) {
       ? new Date(live.scheduled_at).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'full', timeStyle: 'short' })
       : null
     body = (
-      <div className="card p-8 max-w-md mx-auto text-center space-y-3">
-        {ended ? <RadioTower className="w-9 h-9 mx-auto text-muted" /> : <CalendarClock className="w-9 h-9 mx-auto text-lime" />}
-        <h1 className="text-lg font-bold" dir="auto">{live.title}</h1>
-        <p className="text-sm text-muted">{ended ? t('pub_liveEnded') : t('pub_liveSoon')}</p>
-        {!ended && when && <p className="text-sm" dir="auto">{when}</p>}
+      <div className={`relative aspect-video w-full bg-black grid place-items-center text-center px-6 ${stage}`}>
+        <div className="space-y-3">
+          {ended ? <RadioTower className="w-10 h-10 mx-auto text-muted" /> : <CalendarClock className="w-10 h-10 mx-auto text-lime" />}
+          <p className="text-lg font-semibold">{ended ? t('pub_liveEnded') : t('pub_liveSoon')}</p>
+          {!ended && when && <p className="text-sm text-muted" dir="auto">{when}</p>}
+        </div>
       </div>
     )
   }

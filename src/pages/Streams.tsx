@@ -8,6 +8,7 @@ import {
   createStream, deleteStream, guessSourceType, listStreams, updateStream, youtubeId, type LiveStream, type SourceType,
 } from '../services/live'
 import { embedCode, liveUrl } from '../services/shares'
+import { listAds, type Ad } from '../services/ads'
 
 const TONE = { scheduled: 'text-amber-400 border-amber-400/40 bg-amber-400/10', live: 'text-red-400 border-red-400/40 bg-red-400/10', ended: 'text-muted border-line' }
 
@@ -26,6 +27,9 @@ function StreamForm({ stream, onClose, onSaved }: { stream?: LiveStream; onClose
   const [url, setUrl] = useState(stream?.source_url ?? '')
   const [when, setWhen] = useState(toLocalInput(stream?.scheduled_at ?? null))
   const [logo, setLogo] = useState(stream?.show_logo ?? true)
+  const [ads, setAds] = useState<Ad[]>([])
+  const [adSel, setAdSel] = useState(stream?.ad_off ? 'off' : stream?.ad_id ?? '')
+  useEffect(() => { void listAds().then(setAds).catch(() => setAds([])) }, [])
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
@@ -38,6 +42,7 @@ function StreamForm({ stream, onClose, onSaved }: { stream?: LiveStream; onClose
     const body = {
       title: title.trim(), description: description.trim() || null, source_type: type, source_url: u,
       scheduled_at: when ? new Date(when).toISOString() : null, show_logo: logo,
+      ad_id: adSel && adSel !== 'off' ? adSel : null, ad_off: adSel === 'off',
     }
     const code = stream ? await updateStream(stream.id, body) : await createStream(body)
     setBusy(false)
@@ -78,6 +83,14 @@ function StreamForm({ stream, onClose, onSaved }: { stream?: LiveStream; onClose
           <input id="sw" type="datetime-local" dir="ltr" className="input" value={when} onChange={(e) => setWhen(e.target.value)} />
         </div>
         <label className="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#B8FF3B]" checked={logo} onChange={(e) => setLogo(e.target.checked)} /> {t('showLogo')}</label>
+        <div className="space-y-1.5">
+          <label className="text-sm text-muted" htmlFor="st-ad">{t('adSelect')}</label>
+          <select id="st-ad" className="input" value={adSel} onChange={(e) => setAdSel(e.target.value)}>
+            <option value="">{t('adSelDefault')}</option>
+            <option value="off">{t('adSelNone')}</option>
+            {ads.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+          </select>
+        </div>
         <p className="text-xs text-muted">{t('rightsNote')}</p>
         {err && <p role="alert" className="text-sm text-red-400">{err}</p>}
         <button className="btn-primary w-full" disabled={busy}>{busy && <Loader2 className="w-4 h-4 animate-spin" />}{t('save')}</button>
