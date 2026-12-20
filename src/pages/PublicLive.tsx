@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { CalendarClock, FileQuestion, Loader2, RadioTower } from 'lucide-react'
+import { AlertTriangle, CalendarClock, FileQuestion, Loader2, RadioTower } from 'lucide-react'
 import AdGate from '../components/player/AdGate'
 import BrandPlayer from '../components/player/BrandPlayer'
 import PublicShell from '../components/player/PublicShell'
@@ -31,7 +31,14 @@ export default function PublicLivePage({ embed = false }: { embed?: boolean }) {
   if (!live) {
     body = <div className="grid place-items-center py-24 text-muted"><Loader2 className="w-7 h-7 animate-spin" /></div>
   } else if (live.status !== 'ok') {
-    body = <div className="card p-8 max-w-sm mx-auto text-center space-y-3"><FileQuestion className="w-9 h-9 mx-auto text-amber-400" /><p>{t('pub_notFound')}</p></div>
+    const failed = live.status === 'error'
+    body = (
+      <div className="card p-8 max-w-sm mx-auto text-center space-y-3">
+        {failed ? <AlertTriangle className="w-9 h-9 mx-auto text-amber-400" /> : <FileQuestion className="w-9 h-9 mx-auto text-amber-400" />}
+        <p>{t(failed ? 'pub_error' : 'pub_notFound')}</p>
+        {live.reason && <p className="text-xs text-muted" dir="ltr">{live.reason}</p>}
+      </div>
+    )
   } else if (live.live_status === 'live' && live.source_url) {
     const yt = live.source_type === 'youtube' ? youtubeId(live.source_url) : null
     const vm = live.source_type === 'iframe' ? vimeoId(live.source_url) : null

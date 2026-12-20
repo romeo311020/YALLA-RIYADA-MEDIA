@@ -49,10 +49,14 @@ export default async function handler(req: any, res: any) {
   if (!/^[A-Za-z0-9]{6,40}$/.test(slug)) return res.status(200).json({ status: 'not_found' })
 
   const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
-  const { data: s } = await admin.from('live_streams')
+  const { data: s, error: qe } = await admin.from('live_streams')
     .select('title,description,status,scheduled_at,show_logo,source_type,source_url,ad_id,ad_off')
     .eq('slug', slug).eq('is_active', true).maybeSingle()
-  if (!s) return res.status(200).json({ status: 'not_found' })
+  if (qe) {
+    console.error('live_streams query failed:', qe.code, qe.message)
+    return res.status(200).json({ status: 'error', reason: `query_failed_${qe.code ?? 'x'}` })
+  }
+  if (!s) return res.status(200).json({ status: 'not_found', reason: 'no_match' })
 
   const isLive = s.status === 'live'
   const ad = isLive ? await resolveAd(admin, s.ad_id ?? null, Boolean(s.ad_off), 'live') : null

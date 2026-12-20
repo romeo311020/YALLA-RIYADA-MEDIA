@@ -46,7 +46,8 @@ export async function deleteStream(id: string): Promise<boolean> {
 }
 
 export interface PublicLive {
-  status: 'ok' | 'not_found'
+  status: 'ok' | 'not_found' | 'error'
+  reason?: string
   title?: string
   description?: string | null
   live_status?: LiveStatus
@@ -62,9 +63,11 @@ export async function getLive(slug: string): Promise<PublicLive> {
     const r = await fetch('/api/live-resolve', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug }),
     })
-    const j = (await r.json()) as PublicLive & { status: string }
-    return j.status === 'ok' ? j : { status: 'not_found' }
-  } catch { return { status: 'not_found' } }
+    let j: (PublicLive & { status: string }) | null = null
+    try { j = (await r.json()) as PublicLive & { status: string } } catch { return { status: 'error', reason: `http_${r.status}` } }
+    if (j.status === 'ok') return j
+    return { status: j.status === 'not_found' ? 'not_found' : 'error', reason: j.reason }
+  } catch { return { status: 'error', reason: 'network' } }
 }
 
 /** Guess the best source type from a pasted URL. */
