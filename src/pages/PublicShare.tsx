@@ -59,7 +59,7 @@ export default function PublicShare({ embed = false }: { embed?: boolean }) {
       </div>
     ) : (
       <div className="card p-8 max-w-md mx-auto text-center space-y-4">
-        <h1 className="text-lg font-bold break-words" dir="auto">{res.title ?? res.file_name}</h1>
+        <h1 className="text-lg font-bold break-words" dir="auto">{res.title ?? ''}</h1>
         {res.download_url
           ? <a className="btn-primary mx-auto w-fit" href={res.download_url}><Download className="w-4 h-4" /> {t('pl_download')}</a>
           : <a className="btn-primary mx-auto w-fit" href={res.url} target="_blank" rel="noopener noreferrer">{t('pub_open')}</a>}

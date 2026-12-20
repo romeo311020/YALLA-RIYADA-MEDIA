@@ -58,16 +58,31 @@ export interface PublicLive {
   ad?: PlayerAd | null
 }
 
+async function getLiveRpc(slug: string): Promise<PublicLive | null> {
+  try {
+    const { data, error } = await client().rpc('yr_get_live', { p_slug: slug })
+    if (error || !data) return null
+    return data as PublicLive
+  } catch { return null }
+}
+
 export async function getLive(slug: string): Promise<PublicLive> {
+  let reason = 'network'
   try {
     const r = await fetch('/api/live-resolve', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug }),
     })
-    let j: (PublicLive & { status: string }) | null = null
-    try { j = (await r.json()) as PublicLive & { status: string } } catch { return { status: 'error', reason: `http_${r.status}` } }
-    if (j.status === 'ok') return j
-    return { status: j.status === 'not_found' ? 'not_found' : 'error', reason: j.reason }
-  } catch { return { status: 'error', reason: 'network' } }
+    try {
+      const j = (await r.json()) as PublicLive & { status: string }
+      if (j.status === 'ok') return j
+      if (j.status === 'not_found') return { status: 'not_found', reason: j.reason }
+      reason = j.reason ?? `http_${r.status}`
+    } catch { reason = `http_${r.status}` }
+  } catch { /* network / api missing */ }
+  // fallback: the direct database function (works without the server key; no ads)
+  const f = await getLiveRpc(slug)
+  if (f) return f
+  return { status: 'error', reason }
 }
 
 /** Guess the best source type from a pasted URL. */

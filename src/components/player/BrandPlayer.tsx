@@ -48,7 +48,7 @@ export function LogoMark({ brand, lifted }: { brand: Brand; lifted?: boolean }) 
   )
 }
 
-export default function BrandPlayer({ src, kind, brand, showLogo = true, title, live = false, downloadUrl, autoPlay = false, startMuted = true, className = '' }: Props) {
+export default function BrandPlayer({ src, kind, brand, showLogo = true, title: _title, live = false, downloadUrl, autoPlay = false, startMuted = true, className = '' }: Props) {
   const { t } = useI18n()
   const box = useRef<HTMLDivElement>(null)
   const vid = useRef<HTMLVideoElement>(null)
@@ -200,9 +200,8 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title, 
       <div ref={box} dir="ltr" style={accent} className={`relative w-full bg-black overflow-hidden flex flex-col ${full ? 'h-full' : ''} ${className}`}>
         <div className={`relative w-full bg-black ${full ? 'flex-1 min-h-0' : 'aspect-video'}`}>
           <iframe
-            src={src} title={title ?? 'live'} className="absolute inset-0 w-full h-full border-0"
+            src={src} title="" className="absolute inset-0 w-full h-full border-0"
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"
-            sandbox={kind === 'iframe' ? 'allow-scripts allow-same-origin allow-presentation' : undefined}
           />
           {kind === 'iframe' && showLogo && <LogoMark brand={brand} />}
         </div>
@@ -232,7 +231,6 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title, 
       ref={box} dir="ltr" tabIndex={0} style={accent} onKeyDown={onKey}
       onMouseMove={poke} onTouchStart={poke} onMouseLeave={() => playing && setUi(false)}
       className={`relative aspect-video w-full bg-black overflow-hidden select-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)] ${full ? '!aspect-auto h-full' : ''} ${className}`}
-      aria-label={title}
     >
       <video
         ref={vid} playsInline preload="metadata" muted={muted && autoPlay ? true : undefined}
@@ -246,18 +244,11 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title, 
         <div className="absolute inset-0 grid place-items-center pointer-events-none bg-gradient-to-br from-black via-[#0b1220] to-black">
           <div className="text-center px-6">
             {logoUrl(brand) && <img src={logoUrl(brand)!} alt="" className="mx-auto max-h-24 max-w-[40%] object-contain opacity-90" />}
-            <p className="mt-4 text-white/90 font-semibold truncate max-w-full" dir="auto">{title}</p>
           </div>
         </div>
       )}
 
       {showLogo && kind !== 'audio' && <LogoMark brand={brand} lifted={showUi} />}
-
-      {title && (
-        <div className={`absolute inset-x-0 top-0 px-4 pt-3 pb-8 bg-gradient-to-b from-black/70 to-transparent transition-opacity duration-300 pointer-events-none ${showUi ? 'opacity-100' : 'opacity-0'}`}>
-          <p className="text-sm text-white/90 truncate" dir="auto" style={{ maxWidth: brand.logo_position === 'tl' ? '70%' : undefined, marginInlineStart: brand.logo_position === 'tl' ? 'auto' : undefined }}>{title}</p>
-        </div>
-      )}
 
       {/* centre: big play / spinner / error */}
       {error ? (
