@@ -191,21 +191,33 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title, 
     poke()
   }
 
-  // ---- YouTube: embedded frame + our watermark ----
+  // ---- External pages (YouTube, other players): their picture inside OUR frame ----
+  // Their controls stay theirs. Our identity is the frame around them: stage, LIVE tag, logo bar, fullscreen.
+  // Nothing is drawn over a YouTube player (their rules); the logo watermark is only used on other pages.
   if (kind === 'youtube' || kind === 'iframe') {
+    const bar = showLogo ? logoUrl(brand) : null
     return (
-      <div ref={box} dir="ltr" style={accent} className={`relative aspect-video w-full bg-black overflow-hidden ${className}`}>
-        <iframe
-          src={src} title={title ?? 'live'} className="absolute inset-0 w-full h-full border-0"
-          allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"
-          sandbox={kind === 'iframe' ? 'allow-scripts allow-same-origin allow-presentation' : undefined}
-        />
-        {showLogo && <LogoMark brand={brand} />}
-        {live && (
-          <span className={`absolute top-3 ${brand.logo_position.endsWith('l') ? 'end-3' : 'start-3'} h-6 px-2 inline-flex items-center gap-1.5 rounded bg-signal text-[11px] font-bold text-white pointer-events-none`}>
-            <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" /> {t('pl_live2')}
-          </span>
-        )}
+      <div ref={box} dir="ltr" style={accent} className={`relative w-full bg-black overflow-hidden flex flex-col ${full ? 'h-full' : ''} ${className}`}>
+        <div className={`relative w-full bg-black ${full ? 'flex-1 min-h-0' : 'aspect-video'}`}>
+          <iframe
+            src={src} title={title ?? 'live'} className="absolute inset-0 w-full h-full border-0"
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"
+            sandbox={kind === 'iframe' ? 'allow-scripts allow-same-origin allow-presentation' : undefined}
+          />
+          {kind === 'iframe' && showLogo && <LogoMark brand={brand} />}
+        </div>
+        <div className="h-11 shrink-0 flex items-center gap-3 px-3 bg-[#070a12] border-t border-white/10">
+          {live && (
+            <span className="h-6 px-2 inline-flex items-center gap-1.5 rounded bg-signal text-[11px] font-bold text-white">
+              <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" /> {t('pl_live2')}
+            </span>
+          )}
+          <span className="flex-1" />
+          {bar && <img src={bar} alt="" draggable={false} className="h-6 max-w-[120px] object-contain opacity-90" />}
+          <button type="button" onClick={toggleFull} aria-label={t('pl_fullscreen')} className="grid place-items-center w-9 h-9 rounded-md text-white/90 hover:text-white hover:bg-white/10 transition-colors">
+            {full ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
+          </button>
+        </div>
       </div>
     )
   }

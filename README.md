@@ -57,3 +57,6 @@ Supabase/Vercel cannot ingest RTMP themselves.
 2. Public files are now served from your own domain: `/media/...` is proxied to storage by `vercel.json`.
 3. `api/live-resolve.ts` serves live stream pages (+ ads); `api/share-resolve.ts` serves share links (+ ads). Both use `SUPABASE_SERVICE_ROLE_KEY`.
 4. Ads page (`/ads`): create image/video ads, attach one to a link or stream, or make one the default.
+
+## Phase 6b: any stream, one frame
+Sources: HLS (.m3u8) and direct video (.mp4/.webm) use our own player. YouTube, Vimeo and other player pages show their picture inside our frame (logo bar, LIVE tag, fullscreen, pre-roll ad). Run `supabase/migrations/20260101000008_live_sources.sql`.

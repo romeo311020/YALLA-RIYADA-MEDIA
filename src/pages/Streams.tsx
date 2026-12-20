@@ -63,8 +63,8 @@ function StreamForm({ stream, onClose, onSaved }: { stream?: LiveStream; onClose
         </div>
         <div className="space-y-1.5">
           <span className="text-sm text-muted">{t('sourceType')}</span>
-          <div className="grid grid-cols-3 gap-2" role="radiogroup">
-            {(['iframe', 'hls', 'youtube'] as SourceType[]).map((s) => (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="radiogroup">
+            {(['hls', 'file', 'youtube', 'iframe'] as SourceType[]).map((s) => (
               <button key={s} type="button" role="radio" aria-checked={type === s} onClick={() => setType(s)}
                 className={`min-h-11 rounded-lg border px-1 text-xs sm:text-sm ${type === s ? 'border-lime bg-lime/10 text-lime' : 'border-line text-white/70 hover:bg-white/5'}`}>
                 {t(`src_${s}`)}
@@ -74,9 +74,9 @@ function StreamForm({ stream, onClose, onSaved }: { stream?: LiveStream; onClose
         </div>
         <div className="space-y-1.5">
           <label htmlFor="su" className="text-sm text-muted">{t('sourceUrl')}</label>
-          <input id="su" required dir="ltr" className="input" placeholder={type === 'hls' ? 'https://…/live/index.m3u8' : type === 'youtube' ? 'https://youtube.com/watch?v=…' : 'https://…/player.php?match=…'} value={url}
+          <input id="su" required dir="ltr" className="input" placeholder={type === 'hls' ? 'https://…/live/index.m3u8' : type === 'file' ? 'https://…/video.mp4' : type === 'youtube' ? 'https://youtube.com/watch?v=…' : 'https://…/player.php?match=…'} value={url}
             onChange={(e) => { const v = e.target.value; setUrl(v); if (/^https:\/\//i.test(v.trim())) setType(guessSourceType(v.trim())) }} />
-          {type === 'iframe' && <p className="text-xs text-muted">{t('iframeHint')}</p>}
+          {(type === 'iframe' || type === 'youtube') && <p className="text-xs text-muted">{t(type === 'youtube' ? 'youtubeHint' : 'iframeHint')}</p>}
         </div>
         <div className="space-y-1.5">
           <label htmlFor="sw" className="text-sm text-muted">{t('scheduledAt')}</label>

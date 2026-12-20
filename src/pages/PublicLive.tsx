@@ -6,7 +6,7 @@ import BrandPlayer from '../components/player/BrandPlayer'
 import PublicShell from '../components/player/PublicShell'
 import { useI18n } from '../contexts/I18nContext'
 import { DEFAULT_BRAND, loadBrand, type Brand } from '../services/brand'
-import { getLive, youtubeId, type PublicLive } from '../services/live'
+import { getLive, vimeoId, youtubeId, type PublicLive } from '../services/live'
 
 export default function PublicLivePage({ embed = false }: { embed?: boolean }) {
   const { slug = '' } = useParams()
@@ -34,13 +34,16 @@ export default function PublicLivePage({ embed = false }: { embed?: boolean }) {
     body = <div className="card p-8 max-w-sm mx-auto text-center space-y-3"><FileQuestion className="w-9 h-9 mx-auto text-amber-400" /><p>{t('pub_notFound')}</p></div>
   } else if (live.live_status === 'live' && live.source_url) {
     const yt = live.source_type === 'youtube' ? youtubeId(live.source_url) : null
-    const src = yt ? `https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&rel=0&modestbranding=1&playsinline=1` : live.source_url
-    const kind = live.source_type === 'iframe' ? 'iframe' : yt ? 'youtube' : 'hls'
+    const vm = live.source_type === 'iframe' ? vimeoId(live.source_url) : null
+    const src = yt ? `https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&rel=0&modestbranding=1&playsinline=1`
+      : vm ? `https://player.vimeo.com/video/${vm}?autoplay=1` : live.source_url
+    // our own player for HLS and direct video files; other sources show their picture inside our frame
+    const kind = live.source_type === 'file' ? 'video' : live.source_type === 'iframe' ? 'iframe' : yt ? 'youtube' : 'hls'
     body = (
       <AdGate key={src} ad={live.ad} live brand={brand} className={stage}>
         {(o) => (
           <BrandPlayer key={src} src={src} kind={kind} brand={brand} showLogo={live.show_logo ?? true}
-            live autoPlay={o.autoPlay} startMuted={o.startMuted} className={stage} />
+            live={kind !== 'video'} autoPlay={o.autoPlay} startMuted={o.startMuted} className={stage} />
         )}
       </AdGate>
     )

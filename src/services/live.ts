@@ -2,7 +2,7 @@ import { client } from './supabase'
 import type { PlayerAd } from './ads'
 
 export type LiveStatus = 'scheduled' | 'live' | 'ended'
-export type SourceType = 'hls' | 'youtube' | 'iframe'
+export type SourceType = 'hls' | 'file' | 'youtube' | 'iframe'
 
 export interface LiveStream {
   id: string
@@ -71,7 +71,9 @@ export async function getLive(slug: string): Promise<PublicLive> {
 export function guessSourceType(url: string): SourceType {
   if (youtubeId(url)) return 'youtube'
   try {
-    if (new URL(url).pathname.toLowerCase().endsWith('.m3u8')) return 'hls'
+    const p = new URL(url).pathname.toLowerCase()
+    if (p.endsWith('.m3u8')) return 'hls'
+    if (/\.(mp4|webm|mov|m4v)$/.test(p)) return 'file'
   } catch { /* not a URL yet */ }
   return 'iframe'
 }
@@ -84,6 +86,16 @@ export function youtubeId(url: string): string | null {
     const v = u.searchParams.get('v')
     if (v) return v
     const m = u.pathname.match(/^\/(?:live|embed|shorts)\/([\w-]{6,})/)
+    return m ? m[1] : null
+  } catch { return null }
+}
+
+/** Vimeo page or player URL -> video id (so it can be framed by our player shell). */
+export function vimeoId(url: string): string | null {
+  try {
+    const u = new URL(url)
+    if (!/(^|\.)vimeo\.com$/i.test(u.hostname)) return null
+    const m = u.pathname.match(/\/(?:video\/)?(\d{6,})/)
     return m ? m[1] : null
   } catch { return null }
 }

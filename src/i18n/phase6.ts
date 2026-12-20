@@ -14,6 +14,7 @@ export const ar6: Record<string, string> = {
   adConfirmDelete: 'حذف هذا الإعلان؟ سيتوقف ظهوره فورًا.', noLibraryFiles: 'لا توجد ملفات من هذا النوع في المكتبة.',
   adNeedsSource: 'اختر ملفًا أو أدخل رابطًا يبدأ بـ https', adBadClick: 'رابط الضغط يجب أن يبدأ بـ http أو https',
   adNeedsLabel: 'اكتب اسمًا للإعلان',
+  src_file: 'فيديو مباشر (mp4)', youtubeHint: 'يوتيوب يعرض مشغّله الخاص بشروطه. نعرضه داخل إطارنا بالشعار وزر ملء الشاشة، ويظهر الإعلان قبله.',
   pl_live2: 'مباشر', navSection1: 'المحتوى', navSection2: 'النشر',
 }
 
@@ -33,5 +34,6 @@ export const en6: Record<string, string> = {
   adConfirmDelete: 'Delete this ad? It stops showing immediately.', noLibraryFiles: 'No files of this type in the library.',
   adNeedsSource: 'Choose a file or enter a URL starting with https', adBadClick: 'The click link must start with http or https',
   adNeedsLabel: 'Give the ad a name',
+  src_file: 'Direct video (mp4)', youtubeHint: 'YouTube keeps its own player, under its own rules. We show it inside our frame with the logo and fullscreen button, and the ad plays before it.',
   pl_live2: 'LIVE', navSection1: 'Content', navSection2: 'Publish',
 }
