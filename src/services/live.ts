@@ -1,0 +1,72 @@
+import { client } from './supabase'
+
+export type LiveStatus = 'scheduled' | 'live' | 'ended'
+export type SourceType = 'hls' | 'youtube'
+
+export interface LiveStream {
+  id: string
+  slug: string
+  title: string
+  description: string | null
+  source_type: SourceType
+  source_url: string
+  status: LiveStatus
+  scheduled_at: string | null
+  show_logo: boolean
+  is_active: boolean
+  created_at: string
+}
+
+const COLS = 'id,slug,title,description,source_type,source_url,status,scheduled_at,show_logo,is_active,created_at'
+
+export async function listStreams(): Promise<LiveStream[]> {
+  const { data, error } = await client().from('live_streams').select(COLS).order('created_at', { ascending: false })
+  if (error) throw error
+  return (data ?? []) as LiveStream[]
+}
+
+export type StreamInput = Pick<LiveStream, 'title' | 'description' | 'source_type' | 'source_url' | 'scheduled_at' | 'show_logo'>
+
+export async function createStream(i: StreamInput): Promise<string | null> {
+  const { error } = await client().from('live_streams').insert(i)
+  return error ? (error.code === '23514' ? 'url' : 'generic') : null
+}
+
+export async function updateStream(id: string, patch: Partial<LiveStream>): Promise<string | null> {
+  const { error } = await client().from('live_streams').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', id)
+  return error ? (error.code === '23514' ? 'url' : 'generic') : null
+}
+
+export async function deleteStream(id: string): Promise<boolean> {
+  const { error } = await client().from('live_streams').delete().eq('id', id)
+  return !error
+}
+
+export interface PublicLive {
+  status: 'ok' | 'not_found'
+  title?: string
+  description?: string | null
+  live_status?: LiveStatus
+  scheduled_at?: string | null
+  show_logo?: boolean
+  source_type?: SourceType
+  source_url?: string | null
+}
+
+export async function getLive(slug: string): Promise<PublicLive> {
+  const { data, error } = await client().rpc('yr_get_live', { p_slug: slug })
+  if (error || !data) return { status: 'not_found' }
+  return data as PublicLive
+}
+
+export function youtubeId(url: string): string | null {
+  try {
+    const u = new URL(url)
+    if (u.hostname === 'youtu.be') return u.pathname.slice(1).split('/')[0] || null
+    if (!/(^|\.)youtube(-nocookie)?\.com$/.test(u.hostname)) return null
+    const v = u.searchParams.get('v')
+    if (v) return v
+    const m = u.pathname.match(/^\/(?:live|embed|shorts)\/([\w-]{6,})/)
+    return m ? m[1] : null
+  } catch { return null }
+}

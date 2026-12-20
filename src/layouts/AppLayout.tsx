@@ -1,5 +1,5 @@
 import { NavLink, Navigate, Outlet } from 'react-router-dom'
-import { LayoutDashboard, LogOut, UploadCloud } from 'lucide-react'
+import { Film, Link2, LayoutDashboard, LogOut, Palette, Radio, UploadCloud } from 'lucide-react'
 import Brand from '../components/Brand'
 import { useAuth } from '../contexts/AuthContext'
 import { useI18n } from '../contexts/I18nContext'
@@ -46,6 +46,10 @@ export default function AppLayout() {
         <nav className="flex gap-1 px-4 md:px-8 pb-2 overflow-x-auto" aria-label="main">
           <NavLink to="/" end className={linkCls}><LayoutDashboard className="w-4 h-4" /> {t('navDashboard')}</NavLink>
           <NavLink to="/upload" className={linkCls}><UploadCloud className="w-4 h-4" /> {t('navUpload')}</NavLink>
+          <NavLink to="/library" className={linkCls}><Film className="w-4 h-4" /> {t('navLibrary')}</NavLink>
+          {profile.role !== 'VIEWER' && <NavLink to="/links" className={linkCls}><Link2 className="w-4 h-4" /> {t('navLinks')}</NavLink>}
+          {profile.role !== 'VIEWER' && <NavLink to="/streams" className={linkCls}><Radio className="w-4 h-4" /> {t('navStreams')}</NavLink>}
+          {profile.role === 'ADMIN' && <NavLink to="/brand" className={linkCls}><Palette className="w-4 h-4" /> {t('navBrand')}</NavLink>}
         </nav>
       </header>
       <main className="p-4 md:p-8 max-w-6xl mx-auto"><Outlet /></main>

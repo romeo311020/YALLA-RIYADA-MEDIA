@@ -1,0 +1,149 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { ExternalLink, Loader2, Pencil, Plus, Radio, Square, Trash2 } from 'lucide-react'
+import CopyButton from '../components/CopyButton'
+import Modal from '../components/Modal'
+import { useAuth } from '../contexts/AuthContext'
+import { useI18n } from '../contexts/I18nContext'
+import {
+  createStream, deleteStream, listStreams, updateStream, youtubeId, type LiveStream, type SourceType,
+} from '../services/live'
+import { embedCode, liveUrl } from '../services/shares'
+
+const TONE = { scheduled: 'text-amber-400 border-amber-400/40 bg-amber-400/10', live: 'text-red-400 border-red-400/40 bg-red-400/10', ended: 'text-muted border-line' }
+
+const toLocalInput = (iso: string | null) => {
+  if (!iso) return ''
+  const d = new Date(iso)
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset())
+  return d.toISOString().slice(0, 16)
+}
+
+function StreamForm({ stream, onClose, onSaved }: { stream?: LiveStream; onClose: () => void; onSaved: () => void }) {
+  const { t } = useI18n()
+  const [title, setTitle] = useState(stream?.title ?? '')
+  const [description, setDescription] = useState(stream?.description ?? '')
+  const [type, setType] = useState<SourceType>(stream?.source_type ?? 'hls')
+  const [url, setUrl] = useState(stream?.source_url ?? '')
+  const [when, setWhen] = useState(toLocalInput(stream?.scheduled_at ?? null))
+  const [logo, setLogo] = useState(stream?.show_logo ?? true)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setErr(null)
+    const u = url.trim()
+    if (!/^https:\/\//i.test(u) || (type === 'youtube' && !youtubeId(u))) return setErr(t('err_url'))
+    setBusy(true)
+    const body = {
+      title: title.trim(), description: description.trim() || null, source_type: type, source_url: u,
+      scheduled_at: when ? new Date(when).toISOString() : null, show_logo: logo,
+    }
+    const code = stream ? await updateStream(stream.id, body) : await createStream(body)
+    setBusy(false)
+    if (code) return setErr(code === 'url' ? t('err_url') : t('err_generic2'))
+    onSaved(); onClose()
+  }
+
+  return (
+    <Modal title={stream ? t('edit') : t('newStream')} onClose={onClose}>
+      <form onSubmit={submit} className="space-y-4">
+        <div className="space-y-1.5">
+          <label htmlFor="st" className="text-sm text-muted">{t('streamTitle')}</label>
+          <input id="st" required className="input" maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor="sd" className="text-sm text-muted">{t('streamDesc')}</label>
+          <textarea id="sd" rows={2} className="input !h-auto py-2" maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)} />
+        </div>
+        <div className="space-y-1.5">
+          <span className="text-sm text-muted">{t('sourceType')}</span>
+          <div className="flex gap-2" role="radiogroup">
+            {(['hls', 'youtube'] as SourceType[]).map((s) => (
+              <button key={s} type="button" role="radio" aria-checked={type === s} onClick={() => setType(s)}
+                className={`h-11 flex-1 rounded-lg border text-sm ${type === s ? 'border-lime bg-lime/10 text-lime' : 'border-line text-white/70 hover:bg-white/5'}`}>
+                {t(`src_${s}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor="su" className="text-sm text-muted">{t('sourceUrl')}</label>
+          <input id="su" required dir="ltr" className="input" placeholder={type === 'hls' ? 'https://…/live/index.m3u8' : 'https://youtube.com/watch?v=…'} value={url} onChange={(e) => setUrl(e.target.value)} />
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor="sw" className="text-sm text-muted">{t('scheduledAt')}</label>
+          <input id="sw" type="datetime-local" dir="ltr" className="input" value={when} onChange={(e) => setWhen(e.target.value)} />
+        </div>
+        <label className="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#B8FF3B]" checked={logo} onChange={(e) => setLogo(e.target.checked)} /> {t('showLogo')}</label>
+        <p className="text-xs text-muted">{t('rightsNote')}</p>
+        {err && <p role="alert" className="text-sm text-red-400">{err}</p>}
+        <button className="btn-primary w-full" disabled={busy}>{busy && <Loader2 className="w-4 h-4 animate-spin" />}{t('save')}</button>
+      </form>
+    </Modal>
+  )
+}
+
+export default function Streams() {
+  const { t, lang } = useI18n()
+  const { profile } = useAuth()
+  const [rows, setRows] = useState<LiveStream[] | null>(null)
+  const [error, setError] = useState(false)
+  const [form, setForm] = useState<LiveStream | 'new' | null>(null)
+  const staff = profile?.role === 'ADMIN' || profile?.role === 'EDITOR'
+
+  const load = useCallback(() => { setError(false); return listStreams().then(setRows).catch(() => setError(true)) }, [])
+  useEffect(() => { void load() }, [load])
+
+  const setStatus = async (s: LiveStream, status: LiveStream['status']) => { await updateStream(s.id, { status }); void load() }
+
+  if (!staff) return <div className="card p-6 text-center text-muted">{t('err_perm2')}</div>
+
+  return (
+    <section className="space-y-5">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">{t('streamsTitle')}</h1>
+        <button type="button" className="btn-primary" onClick={() => setForm('new')}><Plus className="w-4 h-4" /> {t('newStream')}</button>
+      </div>
+      <p className="card p-4 text-sm text-muted">{t('streamHelp')}</p>
+
+      {error ? <div className="card p-6 text-center">{t('loadFailed')}</div>
+        : !rows ? <div className="card p-6 text-center text-muted">{t('loading')}</div>
+        : rows.length === 0 ? <div className="card p-6 text-center text-muted">{t('streamsEmpty')}</div>
+        : (
+          <ul className="space-y-3">
+            {rows.map((s) => (
+              <li key={s.id} className="card p-4 space-y-3">
+                <div className="flex flex-wrap items-start gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium truncate" dir="auto">{s.title}</p>
+                    <p className="text-xs text-muted" dir="ltr">
+                      {s.source_type.toUpperCase()}{s.scheduled_at ? ` · ${new Date(s.scheduled_at).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })}` : ''}
+                    </p>
+                  </div>
+                  <span className={`text-xs border rounded-md px-2 py-1 inline-flex items-center gap-1.5 ${TONE[s.status]}`}>
+                    {s.status === 'live' && <span className="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse" />}{t(`ss_${s.status}`)}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {s.status !== 'live'
+                    ? <button type="button" className="btn-primary !h-9" onClick={() => void setStatus(s, 'live')}><Radio className="w-4 h-4" /> {t('goLive')}</button>
+                    : <button type="button" className="btn-ghost text-red-400" onClick={() => void setStatus(s, 'ended')}><Square className="w-4 h-4" /> {t('endLive')}</button>}
+                  {s.status === 'ended' && <button type="button" className="btn-ghost" onClick={() => void setStatus(s, 'scheduled')}>{t('reschedule')}</button>}
+                  <CopyButton text={liveUrl(s.slug)} label={t('copy')} />
+                  <CopyButton text={() => embedCode(`/live/${s.slug}`)} label={t('copyEmbed')} />
+                  <a className="btn-ghost" href={liveUrl(s.slug)} target="_blank" rel="noopener noreferrer"><ExternalLink className="w-4 h-4" /><span className="hidden sm:inline">{t('viewPage')}</span></a>
+                  <button type="button" className="btn-ghost" onClick={() => setForm(s)}><Pencil className="w-4 h-4" /><span className="hidden sm:inline">{t('edit')}</span></button>
+                  <button type="button" className="btn-ghost text-red-400 ms-auto"
+                    onClick={() => { if (window.confirm(t('confirmDelete'))) void deleteStream(s.id).then(load) }}>
+                    <Trash2 className="w-4 h-4" /><span className="hidden sm:inline">{t('remove')}</span>
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      {form && <StreamForm stream={form === 'new' ? undefined : form} onClose={() => setForm(null)} onSaved={() => void load()} />}
+    </section>
+  )
+}

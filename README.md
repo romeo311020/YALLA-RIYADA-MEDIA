@@ -17,7 +17,8 @@ Local only, in `public/fonts/` (SIL OFL licenses included).
 - [x] Phase 2 (part 1): scaffold, design tokens, RTL/LTR, login form, protected routing
 - [x] Phase 3: schema, triggers, RLS, storage buckets (SQL written, run in Supabase)
 - [x] Phase 4: upload center (validation, queue, resumable upload) + real dashboard stats
-- [ ] Phase 5+: media library, team, activity page, settings, integration
+- [x] Phase 5: media library, share links (password / expiry / view limit / revoke), branded player, live streams, player logo
+- [ ] Phase 6+: team, activity page, trash, integration
 
 ## Database setup (Phase 3)
 Run in Supabase -> SQL Editor, in this order, one file at a time:
@@ -28,3 +29,15 @@ Run in Supabase -> SQL Editor, in this order, one file at a time:
 
 Also: Authentication -> Sign In / Providers -> turn OFF "Allow new users to sign up".
 Security model: new accounts are inactive viewers until an admin activates them; roles never come from user metadata.
+
+## Phase 5 setup (share links, player, live)
+1. Supabase -> SQL Editor: run `supabase/migrations/20260101000004_share_links_live_brand.sql`.
+2. Supabase -> Edge Functions -> create function `share-resolve`, paste `supabase/functions/share-resolve/index.ts`, Deploy.
+3. `npm install` (adds hls.js), then deploy to Vercel.
+4. Vercel needs an SPA rewrite so `/s/xxxx` works on refresh: `vercel.json` -> `{"rewrites":[{"source":"/(.*)","destination":"/index.html"}]}` (skip if you already have it).
+5. Admin -> Player brand: pick/upload your logo, position, opacity, colour.
+
+Routes: `/s/:slug` (file), `/live/:slug` (stream), `/embed/s/:slug` and `/embed/live/:slug` (iframe, no page chrome).
+
+Live: encode with OBS to any service that gives an HLS (.m3u8) URL over https with CORS enabled, or use a YouTube live URL.
+Supabase/Vercel cannot ingest RTMP themselves.

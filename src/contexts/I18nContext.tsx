@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Lang } from '../types'
+import { ar5, en5 } from '../i18n/phase5'
 
 type Dict = Record<string, string>
 
@@ -81,7 +82,7 @@ const en: Dict = {
   viewerNoUpload: 'Your account is read-only and cannot upload files.',
 }
 
-const dict: Record<Lang, Dict> = { ar, en }
+const dict: Record<Lang, Dict> = { ar: { ...ar, ...ar5 }, en: { ...en, ...en5 } }
 
 type Ctx = { lang: Lang; t: (k: string) => string; toggle: () => void }
 const I18n = createContext<Ctx | null>(null)
