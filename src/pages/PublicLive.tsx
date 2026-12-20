@@ -36,7 +36,7 @@ export default function PublicLivePage({ embed = false }: { embed?: boolean }) {
     lastSrc.current = src
     body = (
       <div className="w-full space-y-3">
-        <BrandPlayer key={src} src={src} kind={yt ? 'youtube' : 'hls'} brand={brand} showLogo={live.show_logo ?? true}
+        <BrandPlayer key={src} src={src} kind={live.source_type === 'iframe' ? 'iframe' : yt ? 'youtube' : 'hls'} brand={brand} showLogo={live.show_logo ?? true}
           live autoPlay title={embed ? live.title : undefined} />
         {!embed && <>
           <h1 className="text-xl font-bold" dir="auto">{live.title}</h1>

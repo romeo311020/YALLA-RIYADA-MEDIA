@@ -41,3 +41,9 @@ Routes: `/s/:slug` (file), `/live/:slug` (stream), `/embed/s/:slug` and `/embed/
 
 Live: encode with OBS to any service that gives an HLS (.m3u8) URL over https with CORS enabled, or use a YouTube live URL.
 Supabase/Vercel cannot ingest RTMP themselves.
+
+## Phase 5b: share links via Vercel function + external player streams
+1. Supabase -> SQL Editor: run `supabase/migrations/20260101000005_live_iframe.sql`.
+2. Vercel -> Project -> Settings -> Environment Variables: add `SUPABASE_SERVICE_ROLE_KEY` (the Supabase *secret / service_role* key).
+   Server-side only: do NOT prefix it with VITE_. Then Redeploy.
+3. Share links now resolve through `api/share-resolve.ts` (Vercel). The old Edge Function in `supabase/functions/share-resolve` is no longer used.

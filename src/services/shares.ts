@@ -83,7 +83,7 @@ export const embedCode = (path: string) =>
 export type ResolveStatus = 'not_found' | 'disabled' | 'expired' | 'limit' | 'password_required' | 'wrong_password' | 'locked' | 'error'
 export type Resolved =
   | { status: 'ok'; title: string; kind: string; mime: string; duration: number | null; show_logo: boolean; url: string; download_url: string | null }
-  | { status: ResolveStatus }
+  | { status: ResolveStatus; reason?: string }
 
 const inflight = new Map<string, Promise<Resolved>>()
 
@@ -92,9 +92,13 @@ export function resolveShare(slug: string, password: string): Promise<Resolved> 
   const key = `${slug}\u0000${password}`
   const hit = inflight.get(key)
   if (hit) return hit
-  const p = client().functions.invoke('share-resolve', { body: { slug, password } })
-    .then(({ data, error }): Resolved => (error || !data ? { status: 'error' } : (data as Resolved)))
-    .catch((): Resolved => ({ status: 'error' }))
+  const p: Promise<Resolved> = fetch('/api/share-resolve', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug, password }),
+  })
+    .then(async (r): Promise<Resolved> => {
+      try { return (await r.json()) as Resolved } catch { return { status: 'error', reason: `http_${r.status}` } }
+    })
+    .catch((): Resolved => ({ status: 'error', reason: 'network' }))
   inflight.set(key, p)
   window.setTimeout(() => inflight.delete(key), 3000)
   return p

@@ -1,7 +1,7 @@
 import { client } from './supabase'
 
 export type LiveStatus = 'scheduled' | 'live' | 'ended'
-export type SourceType = 'hls' | 'youtube'
+export type SourceType = 'hls' | 'youtube' | 'iframe'
 
 export interface LiveStream {
   id: string
@@ -57,6 +57,15 @@ export async function getLive(slug: string): Promise<PublicLive> {
   const { data, error } = await client().rpc('yr_get_live', { p_slug: slug })
   if (error || !data) return { status: 'not_found' }
   return data as PublicLive
+}
+
+/** Guess the best source type from a pasted URL. */
+export function guessSourceType(url: string): SourceType {
+  if (youtubeId(url)) return 'youtube'
+  try {
+    if (new URL(url).pathname.toLowerCase().endsWith('.m3u8')) return 'hls'
+  } catch { /* not a URL yet */ }
+  return 'iframe'
 }
 
 export function youtubeId(url: string): string | null {

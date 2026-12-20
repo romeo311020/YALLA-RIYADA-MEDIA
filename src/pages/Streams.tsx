@@ -5,7 +5,7 @@ import Modal from '../components/Modal'
 import { useAuth } from '../contexts/AuthContext'
 import { useI18n } from '../contexts/I18nContext'
 import {
-  createStream, deleteStream, listStreams, updateStream, youtubeId, type LiveStream, type SourceType,
+  createStream, deleteStream, guessSourceType, listStreams, updateStream, youtubeId, type LiveStream, type SourceType,
 } from '../services/live'
 import { embedCode, liveUrl } from '../services/shares'
 
@@ -58,10 +58,10 @@ function StreamForm({ stream, onClose, onSaved }: { stream?: LiveStream; onClose
         </div>
         <div className="space-y-1.5">
           <span className="text-sm text-muted">{t('sourceType')}</span>
-          <div className="flex gap-2" role="radiogroup">
-            {(['hls', 'youtube'] as SourceType[]).map((s) => (
+          <div className="grid grid-cols-3 gap-2" role="radiogroup">
+            {(['iframe', 'hls', 'youtube'] as SourceType[]).map((s) => (
               <button key={s} type="button" role="radio" aria-checked={type === s} onClick={() => setType(s)}
-                className={`h-11 flex-1 rounded-lg border text-sm ${type === s ? 'border-lime bg-lime/10 text-lime' : 'border-line text-white/70 hover:bg-white/5'}`}>
+                className={`min-h-11 rounded-lg border px-1 text-xs sm:text-sm ${type === s ? 'border-lime bg-lime/10 text-lime' : 'border-line text-white/70 hover:bg-white/5'}`}>
                 {t(`src_${s}`)}
               </button>
             ))}
@@ -69,7 +69,9 @@ function StreamForm({ stream, onClose, onSaved }: { stream?: LiveStream; onClose
         </div>
         <div className="space-y-1.5">
           <label htmlFor="su" className="text-sm text-muted">{t('sourceUrl')}</label>
-          <input id="su" required dir="ltr" className="input" placeholder={type === 'hls' ? 'https://…/live/index.m3u8' : 'https://youtube.com/watch?v=…'} value={url} onChange={(e) => setUrl(e.target.value)} />
+          <input id="su" required dir="ltr" className="input" placeholder={type === 'hls' ? 'https://…/live/index.m3u8' : type === 'youtube' ? 'https://youtube.com/watch?v=…' : 'https://…/player.php?match=…'} value={url}
+            onChange={(e) => { const v = e.target.value; setUrl(v); if (/^https:\/\//i.test(v.trim())) setType(guessSourceType(v.trim())) }} />
+          {type === 'iframe' && <p className="text-xs text-muted">{t('iframeHint')}</p>}
         </div>
         <div className="space-y-1.5">
           <label htmlFor="sw" className="text-sm text-muted">{t('scheduledAt')}</label>

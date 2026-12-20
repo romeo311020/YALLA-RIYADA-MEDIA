@@ -76,6 +76,7 @@ export default function PublicShare({ embed = false }: { embed?: boolean }) {
       <div className="card p-8 max-w-sm mx-auto text-center space-y-3">
         <m.icon className="w-9 h-9 mx-auto text-amber-400" />
         <p>{t(m.key)}</p>
+        {'reason' in res && res.reason && <p className="text-xs text-muted" dir="ltr">{res.reason}</p>}
       </div>
     )
   }

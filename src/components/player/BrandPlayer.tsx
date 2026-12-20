@@ -6,7 +6,7 @@ import {
 import { useI18n } from '../../contexts/I18nContext'
 import { logoUrl, type Brand } from '../../services/brand'
 
-export type PlayerKind = 'video' | 'audio' | 'hls' | 'youtube'
+export type PlayerKind = 'video' | 'audio' | 'hls' | 'youtube' | 'iframe'
 
 interface Props {
   src: string
@@ -77,7 +77,7 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title, 
   // ---- source loading (native, or hls.js loaded on demand) ----
   useEffect(() => {
     const v = vid.current
-    if (!v || kind === 'youtube') return
+    if (!v || kind === 'youtube' || kind === 'iframe') return
     let cancelled = false
     let retry: number | undefined
     setError(false); setWaiting(false); setBusy(true); setLevels([]); setLevel(-1)
@@ -120,7 +120,7 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title, 
   // ---- media events ----
   useEffect(() => {
     const v = vid.current
-    if (!v || kind === 'youtube') return
+    if (!v || kind === 'youtube' || kind === 'iframe') return
     const on = <K extends keyof HTMLMediaElementEventMap>(e: K, f: () => void) => { v.addEventListener(e, f); return () => v.removeEventListener(e, f) }
     const offs = [
       on('play', () => setPlaying(true)), on('pause', () => setPlaying(false)),
@@ -191,12 +191,13 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title, 
   }
 
   // ---- YouTube: embedded frame + our watermark ----
-  if (kind === 'youtube') {
+  if (kind === 'youtube' || kind === 'iframe') {
     return (
       <div ref={box} dir="ltr" style={accent} className={`relative aspect-video w-full bg-black overflow-hidden ${className}`}>
         <iframe
           src={src} title={title ?? 'live'} className="absolute inset-0 w-full h-full border-0"
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"
+          sandbox={kind === 'iframe' ? 'allow-scripts allow-same-origin allow-presentation' : undefined}
         />
         {showLogo && <LogoMark brand={brand} />}
       </div>
