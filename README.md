@@ -47,3 +47,7 @@ Supabase/Vercel cannot ingest RTMP themselves.
 2. Vercel -> Project -> Settings -> Environment Variables: add `SUPABASE_SERVICE_ROLE_KEY` (the Supabase *secret / service_role* key).
    Server-side only: do NOT prefix it with VITE_. Then Redeploy.
 3. Share links now resolve through `api/share-resolve.ts` (Vercel). The old Edge Function in `supabase/functions/share-resolve` is no longer used.
+
+## Phase 5c: one-click permanent links, direct URLs, member sharing
+1. Supabase SQL Editor: run `supabase/migrations/20260101000006_members_share.sql`.
+2. `api/make-public.ts` (Vercel) converts private files to the public bucket. It needs the same `SUPABASE_SERVICE_ROLE_KEY` env var.

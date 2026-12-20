@@ -31,3 +31,30 @@ export async function previewUrl(f: Pick<MediaRow, 'storage_bucket' | 'storage_p
   const { data, error } = await s.createSignedUrl(f.storage_path, 3600)
   return error ? null : data.signedUrl
 }
+
+const PUBLIC_EXT = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'avif', 'mp4', 'webm', 'mov', 'mp3', 'wav', 'ogg', 'm4a', 'pdf', 'txt']
+
+/** Permanent direct URL. Only exists for files in the public bucket. */
+export function publicFileUrl(f: Pick<MediaRow, 'storage_bucket' | 'storage_path'>): string | null {
+  if (f.storage_bucket !== 'media-public') return null
+  return client().storage.from('media-public').getPublicUrl(f.storage_path).data.publicUrl
+}
+
+export function canMakePublic(f: Pick<MediaRow, 'storage_path'>): boolean {
+  return PUBLIC_EXT.includes((f.storage_path.split('.').pop() ?? '').toLowerCase())
+}
+
+/** Moves a private file to the public bucket (server-side). Returns null on success or an error code. */
+export async function makePublic(fileId: string): Promise<string | null> {
+  const { data } = await client().auth.getSession()
+  const token = data.session?.access_token
+  if (!token) return 'no_session'
+  try {
+    const r = await fetch('/api/make-public', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ fileId }),
+    })
+    const j = (await r.json().catch(() => ({}))) as { status?: string; reason?: string }
+    return j.status === 'ok' ? null : (j.reason ?? `http_${r.status}`)
+  } catch { return 'network' }
+}

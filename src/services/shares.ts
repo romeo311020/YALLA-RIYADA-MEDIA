@@ -103,3 +103,11 @@ export function resolveShare(slug: string, password: string): Promise<Resolved> 
   window.setTimeout(() => inflight.delete(key), 3000)
   return p
 }
+
+/** An existing permanent link (no password / expiry / view limit) for this file, if any. */
+export async function findOpenLink(fileId: string): Promise<string | null> {
+  const { data } = await client().from('share_links').select('slug')
+    .eq('file_id', fileId).eq('is_active', true).eq('has_password', false)
+    .is('expires_at', null).is('max_views', null).order('created_at', { ascending: true }).limit(1)
+  return data && data.length ? (data[0].slug as string) : null
+}

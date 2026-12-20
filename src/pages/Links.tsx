@@ -16,7 +16,7 @@ export default function Links() {
   const [q, setQ] = useState('')
   const [edit, setEdit] = useState<ShareLink | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
-  const staff = profile?.role === 'ADMIN' || profile?.role === 'EDITOR'
+  const staff = Boolean(profile)
 
   const load = useCallback(() => { setError(false); return listShares().then(setRows).catch(() => setError(true)) }, [])
   useEffect(() => { void load() }, [load])

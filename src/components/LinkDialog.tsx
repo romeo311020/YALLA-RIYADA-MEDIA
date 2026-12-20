@@ -1,9 +1,11 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Loader2 } from 'lucide-react'
 import Modal from './Modal'
 import CopyButton from './CopyButton'
 import { useI18n } from '../contexts/I18nContext'
-import { createShare, embedCode, shareUrl, updateShare, type ShareInput, type ShareLink } from '../services/shares'
+import {
+  createShare, embedCode, findOpenLink, shareUrl, updateShare, type ShareInput, type ShareLink,
+} from '../services/shares'
 
 type Preset = 'none' | '1h' | '24h' | '7d' | '30d' | 'custom'
 const HOURS: Record<string, number> = { '1h': 1, '24h': 24, '7d': 168, '30d': 720 }
@@ -14,22 +16,42 @@ const toLocalInput = (iso: string) => {
   return d.toISOString().slice(0, 16)
 }
 
-/** Create (fileId given) or edit (link given) a share link. */
-export default function LinkDialog({ fileId, fileName, link, onClose, onSaved }: {
-  fileId?: string; fileName?: string; link?: ShareLink; onClose: () => void; onSaved: () => void
+/**
+ * Create mode (fileId): instantly gives a permanent link with no restrictions (reusing an existing one if present).
+ * "Advanced options" opens the full form. Edit mode (link): the full form.
+ */
+export default function LinkDialog({ fileId, fileName, directUrl, link, onClose, onSaved }: {
+  fileId?: string; fileName?: string; directUrl?: string | null; link?: ShareLink; onClose: () => void; onSaved: () => void
 }) {
   const { t } = useI18n()
+  const [advanced, setAdvanced] = useState(Boolean(link))
   const [title, setTitle] = useState(link?.title ?? '')
   const [password, setPassword] = useState('')
   const [clearPw, setClearPw] = useState(false)
   const [preset, setPreset] = useState<Preset>(link?.expires_at ? 'custom' : 'none')
   const [custom, setCustom] = useState(link?.expires_at ? toLocalInput(link.expires_at) : '')
   const [maxViews, setMaxViews] = useState(link?.max_views ? String(link.max_views) : '')
-  const [download, setDownload] = useState(link?.allow_download ?? false)
+  const [download, setDownload] = useState(link?.allow_download ?? true)
   const [logo, setLogo] = useState(link?.show_logo ?? true)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [slug, setSlug] = useState<string | null>(null)
+  const [tick, setTick] = useState(0)
+  const started = useRef(-1)
+
+  // one-click quick link
+  useEffect(() => {
+    if (link || !fileId || advanced || started.current === tick) return
+    started.current = tick
+    void (async () => {
+      const existing = await findOpenLink(fileId)
+      if (existing) { setSlug(existing); return }
+      const r = await createShare(fileId, { title: '', password: '', expires_at: null, max_views: null, allow_download: true, show_logo: true })
+      if (r.error || !r.slug) setErr(r.error ?? 'generic')
+      else { setSlug(r.slug); onSaved() }
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tick, advanced])
 
   function expiresAt(): string | null {
     if (preset === 'none') return null
@@ -66,17 +88,56 @@ export default function LinkDialog({ fileId, fileName, link, onClose, onSaved }:
     return (
       <Modal title={t('linkReady')} onClose={onClose}>
         <div className="space-y-4">
-          <div className="flex gap-2">
-            <input readOnly dir="ltr" className="input" value={url} onFocus={(e) => e.currentTarget.select()} />
-            <CopyButton text={url} label={t('copy')} className="btn-primary shrink-0 !h-11" />
+          <p className="text-sm text-muted truncate" dir="auto">{fileName ?? link?.media_files?.name}</p>
+          {directUrl ? (
+            <div className="space-y-1.5">
+              <p className="text-sm text-muted">{t('directLink')}</p>
+              <div className="flex gap-2">
+                <input readOnly dir="ltr" className="input" value={directUrl} onFocus={(e) => e.currentTarget.select()} />
+                <CopyButton text={directUrl} label={t('copy')} className="btn-primary shrink-0 !h-11" />
+              </div>
+              <p className="text-xs text-muted">{t('directHint')}</p>
+            </div>
+          ) : (
+            <p className="text-xs text-amber-400">{t('privateNoDirect')}</p>
+          )}
+          <div className="space-y-1.5">
+            <p className="text-sm text-muted">{t('pageLink')}</p>
+            <div className="flex gap-2">
+              <input readOnly dir="ltr" className="input" value={url} onFocus={(e) => e.currentTarget.select()} />
+              <CopyButton text={url} label={t('copy')} className={`${directUrl ? 'btn-ghost' : 'btn-primary'} shrink-0 !h-11`} />
+            </div>
           </div>
           <div className="space-y-1.5">
             <p className="text-sm text-muted">{t('embedCode')}</p>
             <textarea readOnly dir="ltr" rows={3} className="input !h-auto py-2 font-mono text-xs" value={embedCode(`/s/${slug}`)} onFocus={(e) => e.currentTarget.select()} />
             <CopyButton text={() => embedCode(`/s/${slug}`)} label={t('copyEmbed')} />
           </div>
-          <button type="button" className="btn-ghost ms-auto" onClick={onClose}>{t('done')}</button>
+          <div className="flex items-center justify-between gap-3">
+            {fileId && <button type="button" className="text-xs text-muted underline" onClick={() => { setSlug(null); setAdvanced(true) }}>{t('advancedOpts')}</button>}
+            <button type="button" className="btn-ghost ms-auto" onClick={onClose}>{t('done')}</button>
+          </div>
         </div>
+      </Modal>
+    )
+  }
+
+  if (!advanced) {
+    return (
+      <Modal title={t('newLink')} onClose={onClose}>
+        {err ? (
+          <div className="space-y-3 text-center">
+            <p role="alert" className="text-sm text-red-400">{t('err_generic2')} <span dir="ltr" className="text-xs text-muted">({err})</span></p>
+            <div className="flex gap-2 justify-center">
+              <button type="button" className="btn-ghost" onClick={() => { setErr(null); setTick((n) => n + 1) }}>{t('retry')}</button>
+              <button type="button" className="btn-ghost" onClick={() => { setErr(null); setAdvanced(true) }}>{t('advancedOpts')}</button>
+            </div>
+          </div>
+        ) : (
+          <div className="py-6 grid place-items-center gap-3 text-muted text-sm">
+            <Loader2 className="w-7 h-7 animate-spin text-lime" /> {t('creatingLink')}
+          </div>
+        )}
       </Modal>
     )
   }
