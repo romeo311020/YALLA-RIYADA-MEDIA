@@ -50,15 +50,23 @@ export default async function handler(req: any, res: any) {
 
   const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
   const BASE = 'title,description,status,scheduled_at,show_logo,source_type,source_url'
-  let withAds = true
-  let q = await admin.from('live_streams').select(`${BASE},ad_id,ad_off`).eq('slug', slug).eq('is_active', true).maybeSingle()
-  if (q.error) {
-    // ads migration not applied yet: still serve the stream without ads
-    withAds = false
-    q = await admin.from('live_streams').select(BASE).eq('slug', slug).eq('is_active', true).maybeSingle()
+  // newer columns need the latest migrations; fall back tier by tier so streams keep working
+  const tiers = [
+    { cols: `${BASE},ad_id,ad_off,servers,block_popups`, ads: true, servers: true },
+    { cols: `${BASE},ad_id,ad_off,servers`, ads: true, servers: true },
+    { cols: `${BASE},ad_id,ad_off`, ads: true, servers: false },
+    { cols: BASE, ads: false, servers: false },
+  ]
+  let withAds = false
+  let withServers = false
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let q: any = null
+  for (const tier of tiers) {
+    q = await admin.from('live_streams').select(tier.cols).eq('slug', slug).eq('is_active', true).maybeSingle()
+    if (!q.error) { withAds = tier.ads; withServers = tier.servers; break }
   }
-  const s = q.data
-  const qe = q.error
+  const s = q?.data
+  const qe = q?.error
   if (qe) {
     console.error('live_streams query failed:', qe.code, qe.message)
     return res.status(200).json({ status: 'error', reason: `query_failed_${qe.code ?? 'x'}` })
@@ -69,8 +77,21 @@ export default async function handler(req: any, res: any) {
   let ad = null
   if (isLive && withAds) { try { ad = await resolveAd(admin, s.ad_id ?? null, Boolean(s.ad_off), 'live') } catch { ad = null } }
 
+  // extra servers are only exposed while the stream is live, and only well-formed https entries
+  const TYPES = ['hls', 'file', 'youtube', 'iframe']
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const servers = isLive && withServers && Array.isArray((s as any).servers)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    ? (s as any).servers.slice(0, 7)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .filter((x: any) => x && TYPES.includes(x.source_type) && typeof x.source_url === 'string' && /^https:\/\//i.test(x.source_url) && x.source_url.length <= 1000)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .map((x: any) => ({ label: typeof x.label === 'string' ? x.label.slice(0, 30) : '', source_type: x.source_type, source_url: x.source_url }))
+    : []
+
   return res.status(200).json({
     status: 'ok', title: s.title, description: s.description, live_status: s.status, scheduled_at: s.scheduled_at,
-    show_logo: s.show_logo, source_type: s.source_type, source_url: isLive ? s.source_url : null, ad,
+    show_logo: s.show_logo, source_type: s.source_type, source_url: isLive ? s.source_url : null, servers, ad,
+    block_popups: s.block_popups ?? true,
   })
 }

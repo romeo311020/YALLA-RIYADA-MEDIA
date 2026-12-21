@@ -2,17 +2,20 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { AlertTriangle, CalendarClock, FileQuestion, Loader2, RadioTower } from 'lucide-react'
 import AdGate from '../components/player/AdGate'
+import BrandBar from '../components/player/BrandBar'
 import BrandPlayer from '../components/player/BrandPlayer'
 import PublicShell from '../components/player/PublicShell'
 import { useI18n } from '../contexts/I18nContext'
 import { DEFAULT_BRAND, loadBrand, type Brand } from '../services/brand'
-import { getLive, vimeoId, youtubeId, type PublicLive } from '../services/live'
+import { getLive, vimeoId, youtubeId, type LiveServer, type PublicLive } from '../services/live'
 
 export default function PublicLivePage({ embed = false }: { embed?: boolean }) {
   const { slug = '' } = useParams()
   const { t, lang } = useI18n()
   const [brand, setBrand] = useState<Brand>(DEFAULT_BRAND)
   const [live, setLive] = useState<PublicLive | null>(null)
+  const [active, setActive] = useState(0)
+  const [clicked, setClicked] = useState(false)
   const stage = embed ? '' : 'stage'
 
   useEffect(() => { void loadBrand().then(setBrand).catch(() => undefined) }, [])
@@ -40,19 +43,47 @@ export default function PublicLivePage({ embed = false }: { embed?: boolean }) {
       </div>
     )
   } else if (live.live_status === 'live' && live.source_url) {
-    const yt = live.source_type === 'youtube' ? youtubeId(live.source_url) : null
-    const vm = live.source_type === 'iframe' ? vimeoId(live.source_url) : null
+    // every server (main + extras) is shown in the same frame with the same logo
+    const list: LiveServer[] = [
+      { label: '', source_type: live.source_type ?? 'hls', source_url: live.source_url },
+      ...(live.servers ?? []),
+    ]
+    const idx = Math.min(active, list.length - 1)
+    const cur = list[idx]
+    const yt = cur.source_type === 'youtube' ? youtubeId(cur.source_url) : null
+    const vm = cur.source_type === 'iframe' ? vimeoId(cur.source_url) : null
     const src = yt ? `https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&rel=0&modestbranding=1&playsinline=1`
-      : vm ? `https://player.vimeo.com/video/${vm}?autoplay=1` : live.source_url
+      : vm ? `https://player.vimeo.com/video/${vm}?autoplay=1` : cur.source_url
     // our own player for HLS and direct video files; other sources show their picture inside our frame
-    const kind = live.source_type === 'file' ? 'video' : live.source_type === 'iframe' ? 'iframe' : yt ? 'youtube' : 'hls'
+    const kind = cur.source_type === 'file' ? 'video' : cur.source_type === 'iframe' ? 'iframe' : yt ? 'youtube' : 'hls'
+    const own = kind === 'hls' || kind === 'video' // our own player: the strip goes under it
+    const inner = own ? '' : stage
     body = (
-      <AdGate key={src} ad={live.ad} live brand={brand} className={stage}>
-        {(o) => (
-          <BrandPlayer key={src} src={src} kind={kind} brand={brand} showLogo={live.show_logo ?? true}
-            live={kind !== 'video'} autoPlay={o.autoPlay} startMuted={o.startMuted} className={stage} />
+      <div className="space-y-3" style={{ ['--acc' as string]: brand.accent_color }}>
+        <div className={own ? `overflow-hidden bg-black ${stage}` : ''}>
+          {/* the ad plays once per visit, not again when switching servers */}
+          <AdGate key={slug} ad={live.ad} live brand={brand} className={inner}>
+            {(o) => (
+              <BrandPlayer key={src} src={src} kind={kind} brand={brand} showLogo={live.show_logo ?? true} live={kind !== 'video'}
+                blockPopups={live.block_popups ?? true} autoPlay={o.autoPlay} startMuted={o.startMuted && !clicked} className={inner} />
+            )}
+          </AdGate>
+          {own && <BrandBar brand={brand} live={kind === 'hls'} showLogo={false} />}
+        </div>
+        {list.length > 1 && (
+          <div className="flex flex-wrap justify-center gap-2" role="tablist" aria-label="servers">
+            {list.map((sv, i) => (
+              <button
+                key={i} type="button" role="tab" aria-selected={i === idx} onClick={() => { setActive(i); setClicked(true) }}
+                className={`h-10 min-w-[104px] px-4 rounded-[10px] border text-sm font-semibold transition-colors ${
+                  i === idx ? 'border-[var(--acc)] bg-[var(--acc)] text-black' : 'border-white/15 text-white/80 hover:bg-white/5'}`}
+              >
+                {sv.label || `${t('serverWord')} ${i + 1}`}
+              </button>
+            ))}
+          </div>
         )}
-      </AdGate>
+      </div>
     )
   } else {
     const ended = live.live_status === 'ended'

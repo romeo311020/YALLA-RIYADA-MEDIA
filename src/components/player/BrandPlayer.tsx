@@ -5,6 +5,7 @@ import {
 } from 'lucide-react'
 import { useI18n } from '../../contexts/I18nContext'
 import { logoUrl, type Brand } from '../../services/brand'
+import BrandBar from './BrandBar'
 import YouTubePlayer from './YouTubePlayer'
 
 export type PlayerKind = 'video' | 'audio' | 'hls' | 'youtube' | 'iframe'
@@ -18,6 +19,7 @@ interface Props {
   live?: boolean
   downloadUrl?: string | null
   autoPlay?: boolean
+  blockPopups?: boolean // external pages: block popups and redirects (sandbox)
   startMuted?: boolean // autoplay muted (default) or with sound, e.g. right after a user click
   className?: string
 }
@@ -36,6 +38,14 @@ const POS: Record<Brand['logo_position'], CSSProperties> = {
 export function LogoMark({ brand, lifted }: { brand: Brand; lifted?: boolean }) {
   const url = logoUrl(brand)
   if (!url) return null
+  if (brand.logo_x !== null && brand.logo_x !== undefined && brand.logo_y !== null && brand.logo_y !== undefined) {
+    return (
+      <img
+        src={url} alt="" draggable={false} className="absolute pointer-events-none select-none"
+        style={{ left: `${brand.logo_x}%`, top: `${brand.logo_y}%`, transform: 'translate(-50%, -50%)', width: `${brand.logo_size}%`, opacity: brand.logo_opacity }}
+      />
+    )
+  }
   const bottom = brand.logo_position === 'bl' || brand.logo_position === 'br'
   return (
     <img
@@ -49,7 +59,7 @@ export function LogoMark({ brand, lifted }: { brand: Brand; lifted?: boolean }) 
   )
 }
 
-export default function BrandPlayer({ src, kind, brand, showLogo = true, title: _title, live = false, downloadUrl, autoPlay = false, startMuted = true, className = '' }: Props) {
+export default function BrandPlayer({ src, kind, brand, showLogo = true, title: _title, live = false, downloadUrl, autoPlay = false, startMuted = true, blockPopups = true, className = '' }: Props) {
   const { t } = useI18n()
   const box = useRef<HTMLDivElement>(null)
   const vid = useRef<HTMLVideoElement>(null)
@@ -198,32 +208,27 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title: 
     if (id) return <YouTubePlayer videoId={id} brand={brand} showLogo={showLogo} live={live} autoPlay={autoPlay} startMuted={startMuted} className={className} />
   }
 
-  // ---- External pages (YouTube, other players): their picture inside OUR frame ----
-  // Their controls stay theirs. Our identity is the frame around them: stage, LIVE tag, logo bar, fullscreen.
-  // Nothing is drawn over a YouTube player (their rules); the logo watermark is only used on other pages.
+  // ---- External pages: their picture inside OUR frame ----
+  // Their controls stay theirs. Nothing is drawn over a YouTube player; the watermark is only used on other pages.
   if (kind === 'youtube' || kind === 'iframe') {
-    const bar = showLogo ? logoUrl(brand) : null
     return (
       <div ref={box} dir="ltr" style={accent} className={`relative w-full bg-black overflow-hidden flex flex-col ${full ? 'h-full' : ''} ${className}`}>
         <div className={`relative w-full bg-black ${full ? 'flex-1 min-h-0' : 'aspect-video'}`}>
           <iframe
-            src={src} title="" className="absolute inset-0 w-full h-full border-0"
+            src={src} title={title ?? 'live'} className="absolute inset-0 w-full h-full border-0"
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"
+            sandbox={kind === 'iframe' && blockPopups ? 'allow-scripts allow-same-origin allow-presentation' : undefined}
           />
           {kind === 'iframe' && showLogo && <LogoMark brand={brand} />}
         </div>
-        <div className="h-11 shrink-0 flex items-center gap-3 px-3 bg-[#070a12] border-t border-white/10">
-          {live && (
-            <span className="h-6 px-2 inline-flex items-center gap-1.5 rounded bg-signal text-[11px] font-bold text-white">
-              <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" /> {t('pl_live2')}
-            </span>
+        <BrandBar
+          brand={brand} live={live} showLogo={kind === 'youtube' && showLogo}
+          right={(
+            <button type="button" onClick={toggleFull} aria-label={t('pl_fullscreen')} className="grid place-items-center w-10 h-10 rounded-lg text-white/90 hover:text-white hover:bg-white/10 transition-colors shrink-0">
+              {full ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
+            </button>
           )}
-          <span className="flex-1" />
-          {bar && <img src={bar} alt="" draggable={false} className="h-6 max-w-[120px] object-contain opacity-90" />}
-          <button type="button" onClick={toggleFull} aria-label={t('pl_fullscreen')} className="grid place-items-center w-9 h-9 rounded-md text-white/90 hover:text-white hover:bg-white/10 transition-colors">
-            {full ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
-          </button>
-        </div>
+        />
       </div>
     )
   }

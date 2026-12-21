@@ -5,7 +5,7 @@ import Modal from '../components/Modal'
 import { useAuth } from '../contexts/AuthContext'
 import { useI18n } from '../contexts/I18nContext'
 import {
-  createStream, deleteStream, guessSourceType, listStreams, updateStream, youtubeId, type LiveStream, type SourceType,
+  createStream, deleteStream, guessSourceType, listStreams, updateStream, youtubeId, type LiveStream, type SourceType, type LiveServer,
 } from '../services/live'
 import { embedCode, liveUrl } from '../services/shares'
 import { listAds, type Ad } from '../services/ads'
@@ -25,6 +25,8 @@ function StreamForm({ stream, onClose, onSaved }: { stream?: LiveStream; onClose
   const [description, setDescription] = useState(stream?.description ?? '')
   const [type, setType] = useState<SourceType>(stream?.source_type ?? 'hls')
   const [url, setUrl] = useState(stream?.source_url ?? '')
+  const [extra, setExtra] = useState<LiveServer[]>(stream?.servers ?? [])
+  const [block, setBlock] = useState(stream?.block_popups ?? true)
   const [when, setWhen] = useState(toLocalInput(stream?.scheduled_at ?? null))
   const [logo, setLogo] = useState(stream?.show_logo ?? true)
   const [ads, setAds] = useState<Ad[]>([])
@@ -38,8 +40,20 @@ function StreamForm({ stream, onClose, onSaved }: { stream?: LiveStream; onClose
     setErr(null)
     const u = url.trim()
     if (!/^https:\/\//i.test(u) || (type === 'youtube' && !youtubeId(u))) return setErr(t('err_url'))
+    const cleanExtra: LiveServer[] = []
+    for (const x of extra) {
+      const xu = x.source_url.trim()
+      if (!xu && !x.label.trim()) continue
+      if (!/^https:\/\//i.test(xu) || (x.source_type === 'youtube' && !youtubeId(xu))) return setErr(t('err_url'))
+      cleanExtra.push({ label: x.label.trim().slice(0, 30), source_type: x.source_type, source_url: xu })
+    }
+    // only touch the "servers" column when needed, so saving still works before the newest migration is applied
+    const withServers = stream ? cleanExtra.length > 0 || (stream.servers?.length ?? 0) > 0 : cleanExtra.length > 0
     setBusy(true)
     const body = {
+      ...(withServers ? { servers: cleanExtra } : {}),
+      // only sent when it differs from the default, so saving works before the newest migration is applied
+      ...((stream ? stream.block_popups !== undefined || !block : !block) ? { block_popups: block } : {}),
       title: title.trim(), description: description.trim() || null, source_type: type, source_url: u,
       scheduled_at: when ? new Date(when).toISOString() : null, show_logo: logo,
       ad_id: adSel && adSel !== 'off' ? adSel : null, ad_off: adSel === 'off',
@@ -78,11 +92,45 @@ function StreamForm({ stream, onClose, onSaved }: { stream?: LiveStream; onClose
             onChange={(e) => { const v = e.target.value; setUrl(v); if (/^https:\/\//i.test(v.trim())) setType(guessSourceType(v.trim())) }} />
           {(type === 'iframe' || type === 'youtube') && <p className="text-xs text-muted">{t(type === 'youtube' ? 'youtubeHint' : 'iframeHint')}</p>}
         </div>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-muted">{t('serversTitle')}</span>
+            {extra.length < 5 && (
+              <button type="button" className="btn-ghost !h-8" onClick={() => setExtra([...extra, { label: '', source_type: 'iframe', source_url: '' }])}>
+                <Plus className="w-4 h-4" /> {t('addServer')}
+              </button>
+            )}
+          </div>
+          <p className="text-xs text-muted">{t('serversHelp')}</p>
+          {extra.map((x, i) => (
+            <div key={i} className="rounded-[10px] border border-line p-3 space-y-2">
+              <div className="flex gap-2">
+                <input className="input" maxLength={30} placeholder={`${t('serverWord')} ${i + 2}`} aria-label={t('serverLabel')} value={x.label}
+                  onChange={(e) => setExtra(extra.map((r, k) => (k === i ? { ...r, label: e.target.value } : r)))} />
+                <select className="input !w-auto shrink-0" aria-label={t('sourceType')} value={x.source_type}
+                  onChange={(e) => setExtra(extra.map((r, k) => (k === i ? { ...r, source_type: e.target.value as SourceType } : r)))}>
+                  {(['hls', 'file', 'youtube', 'iframe'] as SourceType[]).map((s) => <option key={s} value={s}>{t(`src_${s}`)}</option>)}
+                </select>
+                <button type="button" className="btn-ghost !h-11 !px-3 text-red-400" onClick={() => setExtra(extra.filter((_, k) => k !== i))}
+                  aria-label={t('removeServer')} title={t('removeServer')}><Trash2 className="w-4 h-4" /></button>
+              </div>
+              <input dir="ltr" className="input" placeholder="https://…" value={x.source_url}
+                onChange={(e) => {
+                  const v = e.target.value
+                  setExtra(extra.map((r, k) => (k === i ? { ...r, source_url: v, source_type: /^https:\/\//i.test(v.trim()) ? guessSourceType(v.trim()) : r.source_type } : r)))
+                }} />
+            </div>
+          ))}
+        </div>
         <div className="space-y-1.5">
           <label htmlFor="sw" className="text-sm text-muted">{t('scheduledAt')}</label>
           <input id="sw" type="datetime-local" dir="ltr" className="input" value={when} onChange={(e) => setWhen(e.target.value)} />
         </div>
         <label className="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#B8FF3B]" checked={logo} onChange={(e) => setLogo(e.target.checked)} /> {t('showLogo')}</label>
+        <div className="space-y-1">
+          <label className="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" className="w-4 h-4 accent-[#B8FF3B]" checked={block} onChange={(e) => setBlock(e.target.checked)} /> {t('blockPopups')}</label>
+          <p className="text-xs text-muted">{t('blockPopupsHint')}</p>
+        </div>
         <div className="space-y-1.5">
           <label className="text-sm text-muted" htmlFor="st-ad">{t('adSelect')}</label>
           <select id="st-ad" className="input" value={adSel} onChange={(e) => setAdSel(e.target.value)}>

@@ -60,3 +60,9 @@ Supabase/Vercel cannot ingest RTMP themselves.
 
 ## Phase 6b: any stream, one frame
 Sources: HLS (.m3u8) and direct video (.mp4/.webm) use our own player. YouTube, Vimeo and other player pages show their picture inside our frame (logo bar, LIVE tag, fullscreen, pre-roll ad). Run `supabase/migrations/20260101000008_live_sources.sql`.
+
+## Phase 6d: multiple servers per live stream
+Run `supabase/migrations/20260101000009_live_servers.sql`. Each stream can have extra servers; the public page shows them as buttons under one shared frame/logo, and the ad plays once.
+
+## Phase 6f: free logo position, branded strip, popup blocking
+Run `supabase/migrations/20260101000010_logo_bar_popups.sql`. Brand page: drag the logo anywhere in the preview, edit the strip text. Streams: per-stream option to block popups/redirects from external pages.

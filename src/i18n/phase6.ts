@@ -18,6 +18,12 @@ export const ar6: Record<string, string> = {
   serverWord: 'سيرفر', serversTitle: 'سيرفرات إضافية', addServer: 'إضافة سيرفر', serverLabel: 'اسم السيرفر (اختياري)', removeServer: 'حذف السيرفر',
   serversHelp: 'كل سيرفر يظهر للمشاهد كزر تحت المشغّل، وكلهم داخل نفس الإطار والشعار.',
   ytError: 'صاحب هذا البث لا يسمح بتشغيله خارج يوتيوب، أو البث غير متاح الآن.',
+  barTextDefault: 'بث مباشر الآن عبر يلا رياضة', barText: 'النص على الشريط تحت المشغّل',
+  barTextHint: 'يظهر في الشريط أسفل صفحة البث المباشر. اتركه فاضيًا لإخفائه.',
+  logoFree: 'اسحب أو اضغط داخل المعاينة لتضع الشعار في أي مكان بالظبط. أسهم الكيبورد تحرّكه بدقة (مع Shift أسرع).',
+  blockPopups: 'حظر النوافذ المنبثقة والتحويلات من المصادر الخارجية',
+  blockPopupsHint: 'يمنع الصفحات الخارجية من فتح نوافذ إعلانات أو تحويل الصفحة لمواقع إعلانية. الإعلانات المرسومة داخل صورة مشغّلهم لا يمكن حذفها. لو توقف بث معين عن العمل بعد التفعيل، ألغِ هذا الخيار له.',
+  brandNeedSql: 'تم حفظ الإعدادات الأساسية. نفّذ ملف SQL الجديد (رقم 10) لتفعيل المكان الحر ونص الشريط.',
   pl_live2: 'مباشر', navSection1: 'المحتوى', navSection2: 'النشر',
 }
 
@@ -41,5 +47,11 @@ export const en6: Record<string, string> = {
   serverWord: 'Server', serversTitle: 'Extra servers', addServer: 'Add server', serverLabel: 'Server name (optional)', removeServer: 'Remove server',
   serversHelp: 'Each server appears as a button under the player, all inside the same frame and logo.',
   ytError: 'The owner of this stream does not allow playing it outside YouTube, or it is not available right now.',
+  barTextDefault: 'Live now on Yalla Riyada', barText: 'Text on the strip under the player',
+  barTextHint: 'Shown on the strip under the live page. Leave empty to hide it.',
+  logoFree: 'Drag or click inside the preview to put the logo exactly where you want. Arrow keys nudge it (Shift for bigger steps).',
+  blockPopups: 'Block popups and redirects from external sources',
+  blockPopupsHint: 'Stops external pages from opening ad windows or redirecting to ad sites. Ads drawn inside their own player cannot be removed. If a stream stops working after enabling, turn this off for that stream.',
+  brandNeedSql: 'Basic settings saved. Run the new SQL file (number 10) to enable the free position and strip text.',
   pl_live2: 'LIVE', navSection1: 'Content', navSection2: 'Publish',
 }

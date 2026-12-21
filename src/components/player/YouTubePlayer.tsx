@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Maximize, Minimize, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { useI18n } from '../../contexts/I18nContext'
-import { logoUrl, type Brand } from '../../services/brand'
+import type { Brand } from '../../services/brand'
+import BrandBar from './BrandBar'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 declare global {
@@ -97,7 +98,6 @@ export default function YouTubePlayer({ videoId, brand, showLogo = true, live = 
     else void el.requestFullscreen?.()
   }
 
-  const logo = showLogo ? logoUrl(brand) : null
   const btn = 'grid place-items-center w-10 h-10 rounded-lg text-white/90 hover:text-white hover:bg-white/10 transition-colors'
   const accent = { ['--acc' as string]: brand.accent_color } as CSSProperties
 
@@ -110,29 +110,29 @@ export default function YouTubePlayer({ videoId, brand, showLogo = true, live = 
         )}
       </div>
 
-      <div className="h-14 shrink-0 flex items-center gap-1.5 px-3 bg-[#070a12] border-t border-white/10">
-        <button type="button" onClick={togglePlay} aria-label={playing ? t('pl_pause') : t('pl_play')}
-          className="grid place-items-center w-10 h-10 rounded-full bg-[var(--acc)] text-black hover:brightness-110 transition">
-          {playing ? <Pause className="w-5 h-5" fill="currentColor" /> : <Play className="w-5 h-5 translate-x-px" fill="currentColor" />}
-        </button>
-        <button type="button" onClick={toggleMute} aria-label={muted ? t('pl_unmute') : t('pl_mute')} className={btn}>
-          {muted || vol === 0 ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
-        </button>
-        <input
-          type="range" min={0} max={100} value={muted ? 0 : vol} onChange={(e) => changeVol(Number(e.target.value))}
-          aria-label={t('pl_mute')} className="hidden sm:block w-24 accent-[var(--acc)] cursor-pointer"
-        />
-        {live && (
-          <span className="ms-2 h-6 px-2 inline-flex items-center gap-1.5 rounded bg-signal text-[11px] font-bold text-white">
-            <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" /> {t('pl_live2')}
-          </span>
+      <BrandBar
+        brand={brand} live={live} showLogo={showLogo}
+        left={(
+          <>
+            <button type="button" onClick={togglePlay} aria-label={playing ? t('pl_pause') : t('pl_play')}
+              className="grid place-items-center w-10 h-10 rounded-full bg-[var(--acc)] text-black hover:brightness-110 transition shrink-0">
+              {playing ? <Pause className="w-5 h-5" fill="currentColor" /> : <Play className="w-5 h-5 translate-x-px" fill="currentColor" />}
+            </button>
+            <button type="button" onClick={toggleMute} aria-label={muted ? t('pl_unmute') : t('pl_mute')} className={btn}>
+              {muted || vol === 0 ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+            </button>
+            <input
+              type="range" min={0} max={100} value={muted ? 0 : vol} onChange={(e) => changeVol(Number(e.target.value))}
+              aria-label={t('pl_mute')} className="hidden sm:block w-20 accent-[var(--acc)] cursor-pointer shrink-0"
+            />
+          </>
         )}
-        <span className="flex-1" />
-        {logo && <img src={logo} alt="" draggable={false} className="h-7 max-w-[130px] object-contain opacity-90 me-1" />}
-        <button type="button" onClick={toggleFull} aria-label={t('pl_fullscreen')} className={btn}>
-          {full ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
-        </button>
-      </div>
+        right={(
+          <button type="button" onClick={toggleFull} aria-label={t('pl_fullscreen')} className={btn}>
+            {full ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
+          </button>
+        )}
+      />
     </div>
   )
 }

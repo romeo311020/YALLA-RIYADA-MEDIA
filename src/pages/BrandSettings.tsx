@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Loader2, Upload } from 'lucide-react'
+import BrandBar from '../components/player/BrandBar'
 import { LogoMark } from '../components/player/BrandPlayer'
 import { useAuth } from '../contexts/AuthContext'
 import { useI18n } from '../contexts/I18nContext'
@@ -22,6 +23,8 @@ export default function BrandSettings() {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const [drag, setDrag] = useState(false)
 
   const loadImgs = () =>
     client().from('media_files').select('id,name,storage_path')
@@ -29,7 +32,7 @@ export default function BrandSettings() {
       .then(({ data }) => { const r = (data ?? []) as Img[]; setImgs(r); return r })
 
   useEffect(() => {
-    void Promise.all([loadBrand(), loadImgs()]).then(([b]) => { setBrand(b); setReady(true) })
+    void Promise.all([loadBrand(), loadImgs()]).then(([b]) => { setBrand({ ...b, bar_text: b.bar_text ?? t('barTextDefault') }); setReady(true) })
   }, [])
 
   if (profile?.role !== 'ADMIN') return <div className="card p-6 text-center text-muted">{t('adminOnly')}</div>
@@ -37,6 +40,24 @@ export default function BrandSettings() {
 
   const set = <K extends keyof Brand>(k: K, v: Brand[K]) => setBrand((b) => ({ ...b, [k]: v }))
   const url = (p: string) => publicPath(p)
+  const clamp = (n: number) => Math.min(100, Math.max(0, Math.round(n * 10) / 10))
+  const moveTo = (cx: number, cy: number) => {
+    const r = stageRef.current?.getBoundingClientRect()
+    if (!r || !r.width || !r.height) return
+    setBrand((b) => ({ ...b, logo_x: clamp(((cx - r.left) / r.width) * 100), logo_y: clamp(((cy - r.top) / r.height) * 100) }))
+  }
+  const nudge = (e: KeyboardEvent<HTMLDivElement>) => {
+    const step = e.shiftKey ? 5 : 1
+    const dx = e.key === 'ArrowRight' ? step : e.key === 'ArrowLeft' ? -step : 0
+    const dy = e.key === 'ArrowDown' ? step : e.key === 'ArrowUp' ? -step : 0
+    if (!dx && !dy) return
+    e.preventDefault()
+    setBrand((b) => ({
+      ...b,
+      logo_x: clamp((b.logo_x ?? (b.logo_position.endsWith('l') ? 10 : 90)) + dx),
+      logo_y: clamp((b.logo_y ?? (b.logo_position.startsWith('t') ? 12 : 88)) + dy),
+    }))
+  }
 
   async function upload(file: File) {
     setBusy(true); setMsg(null)
@@ -52,9 +73,9 @@ export default function BrandSettings() {
 
   async function save() {
     setBusy(true)
-    const ok = await saveBrand(brand)
+    const r = await saveBrand(brand)
     setBusy(false)
-    setMsg({ ok, text: ok ? t('saved') : t('err_generic2') })
+    setMsg({ ok: r !== 'error', text: r === 'ok' ? t('saved') : r === 'legacy' ? t('brandNeedSql') : t('err_generic2') })
   }
 
   const positions: LogoPosition[] = ['tl', 'tr', 'bl', 'br']
@@ -74,6 +95,11 @@ export default function BrandSettings() {
               <input id="ac" type="color" className="w-12 h-11 rounded-lg bg-transparent border border-line cursor-pointer" value={brand.accent_color} onChange={(e) => set('accent_color', e.target.value)} />
               <span className="text-sm text-muted" dir="ltr">{brand.accent_color}</span>
             </div>
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="bt" className="text-sm text-muted">{t('barText')}</label>
+            <input id="bt" className="input" maxLength={80} value={brand.bar_text ?? ''} onChange={(e) => set('bar_text', e.target.value)} />
+            <p className="text-xs text-muted">{t('barTextHint')}</p>
           </div>
           <div className="space-y-2">
             <span className="text-sm text-muted">{t('logo')}</span>
@@ -96,8 +122,8 @@ export default function BrandSettings() {
             <span className="text-sm text-muted">{t('logoPos')}</span>
             <div className="grid grid-cols-2 gap-2">
               {positions.map((p) => (
-                <button key={p} type="button" aria-pressed={brand.logo_position === p} onClick={() => set('logo_position', p)}
-                  className={`h-10 rounded-lg border text-sm ${brand.logo_position === p ? 'border-lime bg-lime/10 text-lime' : 'border-line text-white/70 hover:bg-white/5'}`}>{t(`pos_${p}`)}</button>
+                <button key={p} type="button" aria-pressed={brand.logo_x === null && brand.logo_position === p} onClick={() => setBrand((b) => ({ ...b, logo_position: p, logo_x: null, logo_y: null }))}
+                  className={`h-10 rounded-lg border text-sm ${brand.logo_x === null && brand.logo_position === p ? 'border-lime bg-lime/10 text-lime' : 'border-line text-white/70 hover:bg-white/5'}`}>{t(`pos_${p}`)}</button>
               ))}
             </div>
           </div>
@@ -115,14 +141,25 @@ export default function BrandSettings() {
 
         <div className="space-y-2 lg:sticky lg:top-4 self-start">
           <p className="text-sm text-muted">{t('livePreview')}</p>
-          <div dir="ltr" className="relative aspect-video w-full rounded-card overflow-hidden border border-line bg-gradient-to-br from-[#0b1220] via-[#142036] to-black">
-            <div className="absolute inset-0 grid place-items-center">
-              <span className="grid place-items-center w-[72px] h-[72px] rounded-full text-black" style={{ background: brand.accent_color }}>
-                <svg viewBox="0 0 24 24" className="w-8 h-8 translate-x-0.5" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
-              </span>
+          <p className="text-xs text-muted">{t('logoFree')}</p>
+          <div className="rounded-card overflow-hidden border border-line bg-black">
+            <div
+              ref={stageRef} dir="ltr" tabIndex={0} role="application" aria-label={t('logoPos')}
+              className={`relative aspect-video w-full touch-none select-none ${drag ? 'cursor-grabbing' : 'cursor-crosshair'} bg-gradient-to-br from-[#0b1220] via-[#142036] to-black`}
+              onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setDrag(true); moveTo(e.clientX, e.clientY) }}
+              onPointerMove={(e) => { if (drag) moveTo(e.clientX, e.clientY) }}
+              onPointerUp={() => setDrag(false)} onPointerCancel={() => setDrag(false)} onKeyDown={nudge}
+            >
+              <div className="absolute inset-0 grid place-items-center pointer-events-none">
+                <span className="grid place-items-center w-[72px] h-[72px] rounded-full text-black" style={{ background: brand.accent_color }}>
+                  <svg viewBox="0 0 24 24" className="w-8 h-8 translate-x-0.5" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+                </span>
+              </div>
+              {logoUrl(brand) && <LogoMark brand={brand} />}
             </div>
-            {logoUrl(brand) && <LogoMark brand={brand} />}
+            <BrandBar brand={brand} live showLogo={false} />
           </div>
+          {brand.logo_x !== null && brand.logo_y !== null && <p className="text-xs text-muted" dir="ltr">X {brand.logo_x}% · Y {brand.logo_y}%</p>}
         </div>
       </div>
     </section>
