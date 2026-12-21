@@ -15,6 +15,9 @@ export const ar6: Record<string, string> = {
   adNeedsSource: 'اختر ملفًا أو أدخل رابطًا يبدأ بـ https', adBadClick: 'رابط الضغط يجب أن يبدأ بـ http أو https',
   adNeedsLabel: 'اكتب اسمًا للإعلان',
   src_file: 'فيديو مباشر (mp4)', youtubeHint: 'يوتيوب يعرض مشغّله الخاص بشروطه. نعرضه داخل إطارنا بالشعار وزر ملء الشاشة، ويظهر الإعلان قبله.',
+  serverWord: 'سيرفر', serversTitle: 'سيرفرات إضافية', addServer: 'إضافة سيرفر', serverLabel: 'اسم السيرفر (اختياري)', removeServer: 'حذف السيرفر',
+  serversHelp: 'كل سيرفر يظهر للمشاهد كزر تحت المشغّل، وكلهم داخل نفس الإطار والشعار.',
+  ytError: 'صاحب هذا البث لا يسمح بتشغيله خارج يوتيوب، أو البث غير متاح الآن.',
   pl_live2: 'مباشر', navSection1: 'المحتوى', navSection2: 'النشر',
 }
 
@@ -35,5 +38,8 @@ export const en6: Record<string, string> = {
   adNeedsSource: 'Choose a file or enter a URL starting with https', adBadClick: 'The click link must start with http or https',
   adNeedsLabel: 'Give the ad a name',
   src_file: 'Direct video (mp4)', youtubeHint: 'YouTube keeps its own player, under its own rules. We show it inside our frame with the logo and fullscreen button, and the ad plays before it.',
+  serverWord: 'Server', serversTitle: 'Extra servers', addServer: 'Add server', serverLabel: 'Server name (optional)', removeServer: 'Remove server',
+  serversHelp: 'Each server appears as a button under the player, all inside the same frame and logo.',
+  ytError: 'The owner of this stream does not allow playing it outside YouTube, or it is not available right now.',
   pl_live2: 'LIVE', navSection1: 'Content', navSection2: 'Publish',
 }

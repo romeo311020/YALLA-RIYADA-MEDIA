@@ -5,6 +5,7 @@ import {
 } from 'lucide-react'
 import { useI18n } from '../../contexts/I18nContext'
 import { logoUrl, type Brand } from '../../services/brand'
+import YouTubePlayer from './YouTubePlayer'
 
 export type PlayerKind = 'video' | 'audio' | 'hls' | 'youtube' | 'iframe'
 
@@ -189,6 +190,12 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title: 
       default: return
     }
     poke()
+  }
+
+  // ---- YouTube: their picture, OUR control strip ----
+  if (kind === 'youtube') {
+    const id = src.match(/\/embed\/([\w-]{6,})/)?.[1]
+    if (id) return <YouTubePlayer videoId={id} brand={brand} showLogo={showLogo} live={live} autoPlay={autoPlay} startMuted={startMuted} className={className} />
   }
 
   // ---- External pages (YouTube, other players): their picture inside OUR frame ----
