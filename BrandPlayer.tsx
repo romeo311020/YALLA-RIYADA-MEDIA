@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import type Hls from 'hls.js'
 import {
-  Download, Loader2, Shield, ShieldOff, Maximize, Minimize, Pause, PictureInPicture2, Play, RotateCcw, RotateCw, Settings, Volume2, VolumeX,
+  Download, Loader2, Maximize, Minimize, Pause, PictureInPicture2, Play, RotateCcw, RotateCw, Settings, Volume2, VolumeX,
 } from 'lucide-react'
 import { useI18n } from '../../contexts/I18nContext'
 import { logoUrl, type Brand } from '../../services/brand'
+import BrandBar from './BrandBar'
+import YouTubePlayer from './YouTubePlayer'
 
 export type PlayerKind = 'video' | 'audio' | 'hls' | 'youtube' | 'iframe'
 
@@ -17,6 +19,7 @@ interface Props {
   live?: boolean
   downloadUrl?: string | null
   autoPlay?: boolean
+  blockPopups?: boolean // external pages: block popups and redirects (sandbox)
   startMuted?: boolean // autoplay muted (default) or with sound, e.g. right after a user click
   className?: string
 }
@@ -35,6 +38,14 @@ const POS: Record<Brand['logo_position'], CSSProperties> = {
 export function LogoMark({ brand, lifted }: { brand: Brand; lifted?: boolean }) {
   const url = logoUrl(brand)
   if (!url) return null
+  if (brand.logo_x !== null && brand.logo_x !== undefined && brand.logo_y !== null && brand.logo_y !== undefined) {
+    return (
+      <img
+        src={url} alt="" draggable={false} className="absolute pointer-events-none select-none"
+        style={{ left: `${brand.logo_x}%`, top: `${brand.logo_y}%`, transform: 'translate(-50%, -50%)', width: `${brand.logo_size}%`, opacity: brand.logo_opacity }}
+      />
+    )
+  }
   const bottom = brand.logo_position === 'bl' || brand.logo_position === 'br'
   return (
     <img
@@ -48,7 +59,7 @@ export function LogoMark({ brand, lifted }: { brand: Brand; lifted?: boolean }) 
   )
 }
 
-export default function BrandPlayer({ src, kind, brand, showLogo = true, title: _title, live = false, downloadUrl, autoPlay = false, startMuted = true, className = '' }: Props) {
+export default function BrandPlayer({ src, kind, brand, showLogo = true, title: _title, live = false, downloadUrl, autoPlay = false, startMuted = true, blockPopups = true, className = '' }: Props) {
   const { t } = useI18n()
   const box = useRef<HTMLDivElement>(null)
   const vid = useRef<HTMLVideoElement>(null)
@@ -71,8 +82,6 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title: 
   const [levels, setLevels] = useState<{ index: number; height: number }[]>([])
   const [level, setLevel] = useState(-1)
   const [attempt, setAttempt] = useState(0)
-  const [frameKey, setFrameKey] = useState(0)
-  const [shield, setShield] = useState(true) // block popups / redirects coming from external player pages
 
   const isLive = live || duration === Infinity
   const accent = { '--acc': brand.accent_color } as CSSProperties
@@ -193,43 +202,33 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title: 
     poke()
   }
 
-  // ---- External pages (YouTube, other players): their picture inside OUR frame ----
-  // Their controls stay theirs. Our identity is the frame around them: stage, LIVE tag, logo bar, fullscreen.
-  // Nothing is drawn over a YouTube player (their rules); the logo watermark is only used on other pages.
+  // ---- YouTube: their picture, OUR control strip ----
+  if (kind === 'youtube') {
+    const id = src.match(/\/embed\/([\w-]{6,})/)?.[1]
+    if (id) return <YouTubePlayer videoId={id} brand={brand} showLogo={showLogo} live={live} autoPlay={autoPlay} startMuted={startMuted} className={className} />
+  }
+
+  // ---- External pages: their picture inside OUR frame ----
+  // Their controls stay theirs. Nothing is drawn over a YouTube player; the watermark is only used on other pages.
   if (kind === 'youtube' || kind === 'iframe') {
-    const bar = showLogo ? logoUrl(brand) : null
     return (
       <div ref={box} dir="ltr" style={accent} className={`relative w-full bg-black overflow-hidden flex flex-col ${full ? 'h-full' : ''} ${className}`}>
         <div className={`relative w-full bg-black ${full ? 'flex-1 min-h-0' : 'aspect-video'}`}>
           <iframe
-            key={`${frameKey}${shield}`} src={src} title="" className="absolute inset-0 w-full h-full border-0"
+            src={src} title="" className="absolute inset-0 w-full h-full border-0"
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"
-            sandbox={kind === 'iframe' && shield ? 'allow-scripts allow-same-origin allow-presentation allow-forms' : undefined}
+            sandbox={kind === 'iframe' && blockPopups ? 'allow-scripts allow-same-origin allow-presentation allow-forms' : undefined}
           />
           {kind === 'iframe' && showLogo && <LogoMark brand={brand} />}
         </div>
-        <div className="h-12 shrink-0 flex items-center gap-3 px-3 bg-gradient-to-b from-[#0b1220] to-[#070a12] border-t border-[var(--acc)]/30">
-          {live && (
-            <span className="h-6 px-2 inline-flex items-center gap-1.5 rounded bg-signal text-[11px] font-bold text-white">
-              <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" /> {t('pl_live2')}
-            </span>
-          )}
-          <span className="flex-1" />
-          {kind === 'iframe' && (
-            <button type="button" onClick={() => setShield((v) => !v)} aria-pressed={shield}
-              title={shield ? 'حماية من النوافذ المنبثقة: مفعّلة' : 'الحماية متوقفة'}
-              className={`grid place-items-center w-9 h-9 rounded-md transition-colors hover:bg-white/10 ${shield ? 'text-[var(--acc)]' : 'text-white/50'}`}>
-              {shield ? <Shield className="w-4 h-4" /> : <ShieldOff className="w-4 h-4" />}
+        <BrandBar
+          brand={brand} live={live} showLogo={kind === 'youtube' && showLogo}
+          right={(
+            <button type="button" onClick={toggleFull} aria-label={t('pl_fullscreen')} className="grid place-items-center w-10 h-10 rounded-lg text-white/90 hover:text-white hover:bg-white/10 transition-colors shrink-0">
+              {full ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
             </button>
           )}
-          <button type="button" onClick={() => setFrameKey((n) => n + 1)} aria-label={t('retry')} className="grid place-items-center w-9 h-9 rounded-md text-white/80 hover:text-white hover:bg-white/10 transition-colors">
-            <RotateCcw className="w-4 h-4" />
-          </button>
-          {bar && <img src={bar} alt="" draggable={false} className="h-6 max-w-[120px] object-contain opacity-90" />}
-          <button type="button" onClick={toggleFull} aria-label={t('pl_fullscreen')} className="grid place-items-center w-9 h-9 rounded-md text-white/90 hover:text-white hover:bg-white/10 transition-colors">
-            {full ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
-          </button>
-        </div>
+        />
       </div>
     )
   }
@@ -263,14 +262,6 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title: 
 
       {showLogo && kind !== 'audio' && <LogoMark brand={brand} lifted={showUi} />}
 
-      {isLive && playing && !error && (
-        <div className={`absolute top-3 ${brand.logo_position === 'tl' || brand.logo_position === 'bl' ? 'right-3' : 'left-3'} pointer-events-none transition-opacity duration-300 ${showUi ? 'opacity-100' : 'opacity-0'}`}>
-          <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full bg-signal text-white text-[11px] font-bold tracking-wider shadow-lg">
-            <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" /> {t('pl_live')}
-          </span>
-        </div>
-      )}
-
       {/* centre: big play / spinner / error */}
       {error ? (
         <div className="absolute inset-0 grid place-items-center bg-black/80 text-center px-6">
@@ -289,8 +280,7 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title: 
         <div className="absolute inset-0 grid place-items-center pointer-events-none"><Loader2 className="w-10 h-10 animate-spin text-[var(--acc)]" /></div>
       ) : !playing ? (
         <button type="button" onClick={toggle} aria-label={t('pl_play')} className="absolute inset-0 grid place-items-center group">
-          <span className="relative grid place-items-center w-[76px] h-[76px] rounded-full bg-[var(--acc)] text-black transition-transform duration-200 group-hover:scale-110"
-            style={{ boxShadow: '0 0 0 8px rgba(255,255,255,0.12), 0 18px 50px -10px rgba(0,0,0,0.8)' }}>
+          <span className="grid place-items-center w-[72px] h-[72px] rounded-full bg-[var(--acc)] text-black shadow-xl transition-transform group-hover:scale-105">
             <Play className="w-8 h-8 translate-x-0.5" fill="currentColor" />
           </span>
         </button>
@@ -303,15 +293,13 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title: 
       )}
 
       {/* bottom bar */}
-      <div className={`absolute inset-x-0 bottom-0 pt-16 bg-gradient-to-t from-black/80 via-black/30 to-transparent transition-opacity duration-300 ${showUi ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
-       <div className="mx-2 mb-2 sm:mx-3 sm:mb-3 px-2 pb-1 pt-0.5 rounded-xl bg-black/50 backdrop-blur-md border border-white/10">
+      <div className={`absolute inset-x-0 bottom-0 px-3 pb-2 pt-10 bg-gradient-to-t from-black/85 to-transparent transition-opacity duration-300 ${showUi ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
         {!isLive && (
           <div className="relative h-5 group focus-within:ring-2 focus-within:ring-[var(--acc)] rounded">
             <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-1 group-hover:h-1.5 rounded-full bg-white/20 transition-all overflow-hidden">
               <div className="absolute inset-y-0 left-0 bg-white/30" style={{ width: `${bufPct}%` }} />
               <div className="absolute inset-y-0 left-0 bg-[var(--acc)]" style={{ width: `${pct}%` }} />
             </div>
-            <span className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-[var(--acc)] shadow scale-0 group-hover:scale-100 transition-transform pointer-events-none" style={{ left: `${pct}%` }} />
             <input
               type="range" min={0} max={duration || 0} step={0.1} value={time} aria-label="seek"
               onChange={(e) => { if (vid.current) vid.current.currentTime = Number(e.target.value) }}
@@ -382,7 +370,6 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title: 
             </button>
           )}
         </div>
-       </div>
       </div>
     </div>
   )
