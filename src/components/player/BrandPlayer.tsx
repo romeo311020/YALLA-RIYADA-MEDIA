@@ -215,9 +215,9 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title: 
       <div ref={box} dir="ltr" style={accent} className={`relative w-full bg-black overflow-hidden flex flex-col ${full ? 'h-full' : ''} ${className}`}>
         <div className={`relative w-full bg-black ${full ? 'flex-1 min-h-0' : 'aspect-video'}`}>
           <iframe
-            src={src} title={title ?? 'live'} className="absolute inset-0 w-full h-full border-0"
+            src={src} title="" className="absolute inset-0 w-full h-full border-0"
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"
-            sandbox={kind === 'iframe' && blockPopups ? 'allow-scripts allow-same-origin allow-presentation' : undefined}
+            sandbox={kind === 'iframe' && blockPopups ? 'allow-scripts allow-same-origin allow-presentation allow-forms' : undefined}
           />
           {kind === 'iframe' && showLogo && <LogoMark brand={brand} />}
         </div>
