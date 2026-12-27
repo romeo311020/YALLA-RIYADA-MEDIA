@@ -72,11 +72,10 @@ export default function PublicLivePage({ embed = false }: { embed?: boolean }) {
       </div>
     )
   } else if (live.live_status === 'live' && live.source_url) {
-    // every server (main + extras) is shown in the same frame with the same logo
-    const list: LiveServer[] = [
-      { label: '', source_type: live.source_type ?? 'hls', source_url: live.source_url },
-      ...(live.servers ?? []),
-    ]
+    // Embed links are a clean, single-player endpoint: use only the primary URL.
+    // The regular live page keeps the optional server switcher for viewers.
+    const primary: LiveServer = { label: '', source_type: live.source_type ?? 'hls', source_url: live.source_url }
+    const list: LiveServer[] = embed ? [primary] : [primary, ...(live.servers ?? [])]
     const idx = Math.min(active, list.length - 1)
     const cur = list[idx]
     const yt = cur.source_type === 'youtube' ? youtubeId(cur.source_url) : null
@@ -102,7 +101,6 @@ export default function PublicLivePage({ embed = false }: { embed?: boolean }) {
     ) : null
     body = (
       <div className={`live-page ${embed ? 'w-full h-full min-h-0 flex flex-col gap-0 overflow-hidden' : 'space-y-4 pb-6'}`} style={{ ['--acc' as string]: brand.accent_color }}>
-        {embed && serverTabs}
         {!embed && <header className="live-heading mx-3 sm:mx-0 flex items-start justify-between gap-3">
           <div className="min-w-0"><p className="live-kicker">YALLA RIYADA <span>// LIVE BROADCAST</span></p><h1 className="!block !animate-none text-xl sm:text-2xl font-extrabold mt-2" dir="auto">{live.title || 'بث مباشر'}</h1>{live.description && <p className="text-sm text-white/55 mt-2 leading-7" dir="auto">{live.description}</p>}</div>
           <span className="live-state shrink-0"><i /> ON AIR</span>
