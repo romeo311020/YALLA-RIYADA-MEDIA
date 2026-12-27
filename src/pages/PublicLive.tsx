@@ -72,10 +72,17 @@ export default function PublicLivePage({ embed = false }: { embed?: boolean }) {
       </div>
     )
   } else if (live.live_status === 'live' && live.source_url) {
-    // Embed links are a clean, single-player endpoint: use only the primary URL.
-    // The regular live page keeps the optional server switcher for viewers.
-    const primary: LiveServer = { label: '', source_type: live.source_type ?? 'hls', source_url: live.source_url }
-    const list: LiveServer[] = embed ? [primary] : [primary, ...(live.servers ?? [])]
+    // every server (main + extras) is shown in the same frame with the same logo
+    // Embed is a clean, single-player view: use only the primary source.
+    // Extra servers remain available on the regular public live page.
+    const primaryServer: LiveServer = {
+      label: '',
+      source_type: live.source_type ?? 'hls',
+      source_url: live.source_url,
+    }
+    const list: LiveServer[] = embed
+      ? [primaryServer]
+      : [primaryServer, ...(live.servers ?? [])]
     const idx = Math.min(active, list.length - 1)
     const cur = list[idx]
     const yt = cur.source_type === 'youtube' ? youtubeId(cur.source_url) : null
