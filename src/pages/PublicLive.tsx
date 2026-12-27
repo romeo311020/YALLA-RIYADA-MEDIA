@@ -21,7 +21,7 @@ export default function PublicLivePage({ embed = false }: { embed?: boolean }) {
   const stage = embed ? '' : 'stage'
 
   useEffect(() => { void loadBrand().then(setBrand).catch(() => undefined) }, [])
-  useEffect(() => { document.title = '▶' }, [])
+  useEffect(() => { document.title = live?.title ? `${live.title} | YALLA RIYADA` : 'YALLA RIYADA | LIVE' }, [live?.title])
 
   // poll so the page flips to the player the moment the stream goes live (and back when it ends)
   useEffect(() => {
@@ -70,26 +70,31 @@ export default function PublicLivePage({ embed = false }: { embed?: boolean }) {
     const own = kind === 'hls' || kind === 'video' // our own player: the strip goes under it
     const inner = own ? '' : stage
     body = (
-      <div className="space-y-3 pb-6" style={{ ['--acc' as string]: brand.accent_color }}>
-        <div className={own ? `overflow-hidden bg-black ${stage}` : ''}>
+      <div className="live-page space-y-4 pb-6" style={{ ['--acc' as string]: brand.accent_color }}>
+        {!embed && <header className="live-heading mx-3 sm:mx-0 flex items-start justify-between gap-3">
+          <div className="min-w-0"><p className="live-kicker">YALLA RIYADA <span>// LIVE BROADCAST</span></p><h1 className="!block !animate-none text-xl sm:text-2xl font-extrabold mt-2" dir="auto">{live.title || 'بث مباشر'}</h1>{live.description && <p className="text-sm text-white/55 mt-2 leading-7" dir="auto">{live.description}</p>}</div>
+          <span className="live-state shrink-0"><i /> ON AIR</span>
+        </header>}
+        <div className={`live-player-frame ${own ? `overflow-hidden bg-black ${stage}` : ''}`} data-protocol={cur.source_type.toUpperCase()}>
           {/* the ad plays once per visit, not again when switching servers */}
           <AdGate key={slug} ad={live.ad} live brand={brand} className={inner}>
             {(o) => (
-              <BrandPlayer key={`${src}-${nonce}`} src={src} kind={kind} brand={brand} showLogo={live.show_logo ?? true} live={kind !== 'video'}
+              <BrandPlayer key={`${src}-${nonce}`} src={src} kind={kind} brand={brand} poster={live.poster_url} title={live.title} showLogo={live.show_logo ?? true} live={kind !== 'video'}
                 blockPopups={live.block_popups ?? true} autoPlay={o.autoPlay} startMuted={o.startMuted && !clicked} className={inner} />
             )}
           </AdGate>
           {own && <BrandBar brand={brand} live={kind === 'hls'} showLogo={false} />}
         </div>
 
+        {!embed && <div className="live-telemetry mx-3 sm:mx-0" dir="ltr"><span><i /> CONNECTION ESTABLISHED</span><span>PROTOCOL: {cur.source_type.toUpperCase()}</span><span>NODE: {idx + 1}/{list.length}</span></div>}
         <div className={`flex flex-col gap-3 ${embed ? 'px-2' : 'px-3 sm:px-0'}`}>
           {list.length > 1 && (
             <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" role="tablist" aria-label="servers">
               {list.map((sv, i) => (
                 <button
                   key={i} type="button" role="tab" aria-selected={i === idx} onClick={() => { setActive(i); setClicked(true) }}
-                  className={`h-11 shrink-0 min-w-[116px] px-4 rounded-md border text-sm font-semibold transition-colors ${
-                    i === idx ? 'border-[var(--acc)] bg-[var(--acc)] text-black' : 'border-lime/25 bg-black/40 text-white/80 hover:bg-lime/10'}`}
+                  className={`h-11 shrink-0 min-w-[116px] px-4 rounded-xl border text-sm font-semibold transition-all ${
+                    i === idx ? 'border-[var(--acc)] bg-[var(--acc)] text-black shadow-[0_0_24px_color-mix(in_srgb,var(--acc)_22%,transparent)]' : 'border-white/10 bg-[#09111d]/90 text-white/75 hover:border-[var(--acc)]/50 hover:bg-white/5'}`}
                 >
                   {sv.label || `${t('serverWord')} ${i + 1}`}
                 </button>
@@ -114,8 +119,9 @@ export default function PublicLivePage({ embed = false }: { embed?: boolean }) {
       ? new Date(live.scheduled_at).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'full', timeStyle: 'short' })
       : null
     body = (
-      <div className={`relative aspect-video w-full bg-black grid place-items-center text-center px-6 ${stage}`}>
+      <div className={`relative aspect-video w-full bg-black grid place-items-center text-center px-6 overflow-hidden ${stage}`} style={live.poster_url ? { backgroundImage: `linear-gradient(rgba(2,6,10,.78),rgba(2,6,10,.9)),url("${live.poster_url.replace(/\"/g, '')}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
         <div className="space-y-3">
+          {live.poster_url && <img src={live.poster_url} alt="" className="w-24 h-16 mx-auto rounded-lg object-cover border border-white/15 shadow-xl" />}
           {ended ? <RadioTower className="w-10 h-10 mx-auto text-muted" /> : <CalendarClock className="w-10 h-10 mx-auto text-lime" />}
           <p className="text-lg font-semibold">{ended ? t('pub_liveEnded') : t('pub_liveSoon')}</p>
           {!ended && when && <p className="text-sm text-muted" dir="auto">{when}</p>}

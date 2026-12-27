@@ -16,6 +16,7 @@ interface Props {
   brand: Brand
   showLogo?: boolean
   title?: string
+  poster?: string | null
   live?: boolean
   downloadUrl?: string | null
   autoPlay?: boolean
@@ -59,7 +60,7 @@ export function LogoMark({ brand, lifted }: { brand: Brand; lifted?: boolean }) 
   )
 }
 
-export default function BrandPlayer({ src, kind, brand, showLogo = true, title: _title, live = false, downloadUrl, autoPlay = false, startMuted = true, blockPopups = true, className = '' }: Props) {
+export default function BrandPlayer({ src, kind, brand, showLogo = true, title: _title, poster, live = false, downloadUrl, autoPlay = false, startMuted = true, blockPopups = true, className = '' }: Props) {
   const { t } = useI18n()
   const box = useRef<HTMLDivElement>(null)
   const vid = useRef<HTMLVideoElement>(null)
@@ -245,7 +246,7 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title: 
       className={`relative aspect-video w-full bg-black overflow-hidden select-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)] ${full ? '!aspect-auto h-full' : ''} ${className}`}
     >
       <video
-        ref={vid} playsInline preload="metadata" muted={muted && autoPlay ? true : undefined}
+        ref={vid} poster={poster || undefined} playsInline preload="metadata" muted={muted && autoPlay ? true : undefined}
         className="absolute inset-0 w-full h-full object-contain"
         onClick={toggle} onDoubleClick={toggleFull}
         onContextMenu={downloadUrl ? undefined : (e) => e.preventDefault()}

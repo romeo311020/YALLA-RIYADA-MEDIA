@@ -49,13 +49,18 @@ export default async function handler(req: any, res: any) {
   if (!/^[A-Za-z0-9]{6,40}$/.test(slug)) return res.status(200).json({ status: 'not_found' })
 
   const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
-  const BASE = 'title,description,status,scheduled_at,show_logo,source_type,source_url'
+  const BASE = 'title,description,poster_url,status,scheduled_at,show_logo,source_type,source_url'
+  const LEGACY_BASE = 'title,description,status,scheduled_at,show_logo,source_type,source_url'
   // newer columns need the latest migrations; fall back tier by tier so streams keep working
   const tiers = [
     { cols: `${BASE},ad_id,ad_off,servers,block_popups`, ads: true, servers: true },
     { cols: `${BASE},ad_id,ad_off,servers`, ads: true, servers: true },
     { cols: `${BASE},ad_id,ad_off`, ads: true, servers: false },
     { cols: BASE, ads: false, servers: false },
+    { cols: `${LEGACY_BASE},ad_id,ad_off,servers,block_popups`, ads: true, servers: true },
+    { cols: `${LEGACY_BASE},ad_id,ad_off,servers`, ads: true, servers: true },
+    { cols: `${LEGACY_BASE},ad_id,ad_off`, ads: true, servers: false },
+    { cols: LEGACY_BASE, ads: false, servers: false },
   ]
   let withAds = false
   let withServers = false
@@ -90,7 +95,7 @@ export default async function handler(req: any, res: any) {
     : []
 
   return res.status(200).json({
-    status: 'ok', title: s.title, description: s.description, live_status: s.status, scheduled_at: s.scheduled_at,
+    status: 'ok', title: s.title, description: s.description, poster_url: s.poster_url ?? null, live_status: s.status, scheduled_at: s.scheduled_at,
     show_logo: s.show_logo, source_type: s.source_type, source_url: isLive ? s.source_url : null, servers, ad,
     block_popups: s.block_popups ?? true,
   })

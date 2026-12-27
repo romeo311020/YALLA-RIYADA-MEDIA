@@ -66,8 +66,8 @@ export default function AppLayout() {
   return (
     <div className="min-h-screen">
       {/* desktop sidebar */}
-      <aside className="hidden lg:flex fixed inset-y-0 start-0 w-64 flex-col bg-navy-900/95 border-e border-line">
-        <div className="h-20 px-5 flex items-center"><Brand /></div>
+      <aside className="hidden lg:flex fixed inset-y-0 start-0 w-64 flex-col bg-[#050b12]/95 border-e border-lime/10 shadow-[12px_0_50px_rgba(0,0,0,.28)] backdrop-blur-xl">
+        <div className="h-20 px-5 flex items-center border-b border-lime/10 relative"><Brand /><span className="absolute bottom-2 start-5 text-[9px] font-mono tracking-[.2em] text-lime/45">SYSTEM // MEDIA CORE</span></div>
         <nav className="flex-1 py-2 overflow-y-auto" aria-label="main">
           {items.map((i) => (
             <div key={i.to} className={i.divider ? 'mt-3 pt-3 border-t border-line' : undefined}>
@@ -91,7 +91,7 @@ export default function AppLayout() {
       </aside>
 
       {/* phone top bar */}
-      <header className="lg:hidden sticky top-0 z-30 border-b border-line bg-navy-900/90 backdrop-blur" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+      <header className="lg:hidden sticky top-0 z-30 border-b border-lime/15 bg-[#050b12]/95 backdrop-blur-xl shadow-lg shadow-black/20" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
         <div className="h-14 flex items-center px-4"><Brand /></div>
       </header>
 
@@ -100,7 +100,7 @@ export default function AppLayout() {
       </main>
 
       {/* phone bottom tab bar */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 bg-navy-900/95 backdrop-blur border-t border-line" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }} aria-label="tabs">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 bg-[#050b12]/95 backdrop-blur-xl border-t border-lime/15 shadow-[0_-12px_40px_rgba(0,0,0,.35)]" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }} aria-label="tabs">
         {tabs.map((i) => (
           <NavLink key={i.to} to={i.to} end={i.end} className={tabCls}>
             {({ isActive }) => (

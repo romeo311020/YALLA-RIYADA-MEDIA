@@ -15,6 +15,7 @@ export interface LiveStream {
   slug: string
   title: string
   description: string | null
+  poster_url?: string | null
   source_type: SourceType
   source_url: string
   status: LiveStatus
@@ -28,12 +29,12 @@ export interface LiveStream {
   block_popups?: boolean
 }
 
-const COLS = 'id,slug,title,description,source_type,source_url,status,scheduled_at,show_logo,is_active,created_at,ad_id,ad_off'
+const COLS = 'id,slug,title,description,poster_url,source_type,source_url,status,scheduled_at,show_logo,is_active,created_at,ad_id,ad_off'
 
 export async function listStreams(): Promise<LiveStream[]> {
   // newer columns need the latest migrations; fall back so the page always loads
   let last: unknown = null
-  for (const cols of [`${COLS},servers,block_popups`, `${COLS},servers`, COLS]) {
+  for (const cols of [`${COLS},servers,block_popups`, `${COLS},servers`, COLS, 'id,slug,title,description,source_type,source_url,status,scheduled_at,show_logo,is_active,created_at,ad_id,ad_off']) {
     const q = await client().from('live_streams').select(cols).order('created_at', { ascending: false })
     if (!q.error) return (q.data ?? []) as unknown as LiveStream[]
     last = q.error
@@ -41,7 +42,7 @@ export async function listStreams(): Promise<LiveStream[]> {
   throw last
 }
 
-export type StreamInput = Pick<LiveStream, 'title' | 'description' | 'source_type' | 'source_url' | 'scheduled_at' | 'show_logo' | 'ad_id' | 'ad_off'> & { servers?: LiveServer[]; block_popups?: boolean }
+export type StreamInput = Pick<LiveStream, 'title' | 'description' | 'poster_url' | 'source_type' | 'source_url' | 'scheduled_at' | 'show_logo' | 'ad_id' | 'ad_off'> & { servers?: LiveServer[]; block_popups?: boolean }
 
 export async function createStream(i: StreamInput): Promise<string | null> {
   const { error } = await client().from('live_streams').insert(i)
@@ -63,6 +64,7 @@ export interface PublicLive {
   reason?: string
   title?: string
   description?: string | null
+  poster_url?: string | null
   live_status?: LiveStatus
   scheduled_at?: string | null
   show_logo?: boolean

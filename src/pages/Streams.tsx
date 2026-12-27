@@ -23,6 +23,7 @@ function StreamForm({ stream, onClose, onSaved }: { stream?: LiveStream; onClose
   const { t } = useI18n()
   const [title, setTitle] = useState(stream?.title ?? '')
   const [description, setDescription] = useState(stream?.description ?? '')
+  const [poster, setPoster] = useState(stream?.poster_url ?? '')
   const [type, setType] = useState<SourceType>(stream?.source_type ?? 'hls')
   const [url, setUrl] = useState(stream?.source_url ?? '')
   const [extra, setExtra] = useState<LiveServer[]>(stream?.servers ?? [])
@@ -54,7 +55,7 @@ function StreamForm({ stream, onClose, onSaved }: { stream?: LiveStream; onClose
       ...(withServers ? { servers: cleanExtra } : {}),
       // only sent when it differs from the default, so saving works before the newest migration is applied
       ...((stream ? stream.block_popups !== undefined || !block : !block) ? { block_popups: block } : {}),
-      title: title.trim(), description: description.trim() || null, source_type: type, source_url: u,
+      title: title.trim(), description: description.trim() || null, poster_url: poster.trim() || null, source_type: type, source_url: u,
       scheduled_at: when ? new Date(when).toISOString() : null, show_logo: logo,
       ad_id: adSel && adSel !== 'off' ? adSel : null, ad_off: adSel === 'off',
     }
@@ -74,6 +75,12 @@ function StreamForm({ stream, onClose, onSaved }: { stream?: LiveStream; onClose
         <div className="space-y-1.5">
           <label htmlFor="sd" className="text-sm text-muted">{t('streamDesc')}</label>
           <textarea id="sd" rows={2} className="input !h-auto py-2" maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)} />
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor="sp" className="text-sm text-muted">صورة غلاف البث (اختياري)</label>
+          <input id="sp" dir="ltr" className="input" type="url" placeholder="https://example.com/poster.jpg" value={poster} onChange={(e) => setPoster(e.target.value)} />
+          {poster && <img src={poster} alt="معاينة الغلاف" className="w-full max-h-40 object-cover rounded-lg border border-line" onError={(e) => { e.currentTarget.style.display = 'none' }} />}
+          <p className="text-xs text-muted">يظهر كصورة انتظار داخل المشغل الخاص عند دعم المصدر لذلك.</p>
         </div>
         <div className="space-y-1.5">
           <span className="text-sm text-muted">{t('sourceType')}</span>
@@ -176,10 +183,13 @@ export default function Streams() {
         : (
           <ul className="space-y-3">
             {rows.map((s) => (
-              <li key={s.id} className="card p-4 space-y-3">
+              <li key={s.id} className="card stream-card p-4 space-y-3">
                 <div className="flex flex-wrap items-start gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className="font-medium truncate" dir="auto">{s.title}</p>
+                    <div className="flex items-center gap-3">
+                    {s.poster_url && <img src={s.poster_url} alt="" className="w-16 h-11 rounded-md object-cover border border-line shrink-0" loading="lazy" />}
+                    <div className="min-w-0"><p className="font-medium truncate" dir="auto">{s.title}</p><p className="text-[10px] text-lime/70 font-mono mt-1">STREAM_NODE // {s.slug}</p></div>
+                  </div>
                     <p className="text-xs text-muted" dir="ltr">
                       {s.source_type.toUpperCase()}{s.scheduled_at ? ` · ${new Date(s.scheduled_at).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })}` : ''}
                     </p>
