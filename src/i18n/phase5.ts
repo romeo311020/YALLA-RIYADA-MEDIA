@@ -16,7 +16,7 @@ export const ar5: Record<string, string> = {
   libEmpty: 'لا توجد ملفات مطابقة.', noPreview: 'لا توجد معاينة لهذا النوع.',
   // links
   linksTitle: 'روابط المشاركة', linksEmpty: 'لا توجد روابط بعد. أنشئ رابطًا من المكتبة.', fileCol: 'الملف', statusCol: 'الحالة',
-  viewsCol: 'المشاهدات', expiresCol: 'ينتهي', never: 'بدون انتهاء', copy: 'نسخ الرابط', copied: 'تم النسخ', copyEmbed: 'نسخ كود التضمين',
+  viewsCol: 'المشاهدات', expiresCol: 'ينتهي', never: 'بدون انتهاء', copy: 'نسخ الرابط', copied: 'تم النسخ', copyEmbed: 'نسخ رابط Embed',
   open: 'فتح', edit: 'تعديل', remove: 'حذف', confirmDelete: 'حذف هذا الرابط نهائيًا؟ سيتوقف عن العمل فورًا.',
   ls_active: 'نشط', ls_disabled: 'موقوف', ls_expired: 'منتهي', ls_limit: 'اكتملت المشاهدات',
   enable: 'تفعيل', disable: 'إيقاف', resetViews: 'تصفير المشاهدات',

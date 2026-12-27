@@ -7,7 +7,7 @@ import { useI18n } from '../contexts/I18nContext'
 import {
   createStream, deleteStream, guessSourceType, listStreams, updateStream, youtubeId, type LiveStream, type SourceType, type LiveServer,
 } from '../services/live'
-import { embedCode, liveUrl } from '../services/shares'
+import { liveEmbedUrl, liveUrl } from '../services/shares'
 import { listAds, type Ad } from '../services/ads'
 
 const TONE = { scheduled: 'text-amber-400 border-amber-400/40 bg-amber-400/10', live: 'text-red-400 border-red-400/40 bg-red-400/10', ended: 'text-muted border-line' }
@@ -204,7 +204,7 @@ export default function Streams() {
                     : <button type="button" className="btn-ghost text-red-400" onClick={() => void setStatus(s, 'ended')}><Square className="w-4 h-4" /> {t('endLive')}</button>}
                   {s.status === 'ended' && <button type="button" className="btn-ghost" onClick={() => void setStatus(s, 'scheduled')}>{t('reschedule')}</button>}
                   <CopyButton text={liveUrl(s.slug)} label={t('copy')} />
-                  <CopyButton text={() => embedCode(`/live/${s.slug}`)} label={t('copyEmbed')} />
+                  <CopyButton text={() => liveEmbedUrl(s.slug)} label={t('copyEmbed')} />
                   <a className="btn-ghost" href={liveUrl(s.slug)} target="_blank" rel="noopener noreferrer"><ExternalLink className="w-4 h-4" /><span className="hidden sm:inline">{t('viewPage')}</span></a>
                   <button type="button" className="btn-ghost" onClick={() => setForm(s)}><Pencil className="w-4 h-4" /><span className="hidden sm:inline">{t('edit')}</span></button>
                   <button type="button" className="btn-ghost text-red-400 ms-auto"

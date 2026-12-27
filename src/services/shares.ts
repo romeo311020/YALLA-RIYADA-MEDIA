@@ -80,8 +80,9 @@ export async function deleteShare(id: string): Promise<boolean> {
 
 export const shareUrl = (slug: string) => `${window.location.origin}/s/${slug}`
 export const liveUrl = (slug: string) => `${window.location.origin}/live/${slug}`
-export const embedCode = (path: string) =>
-  `<iframe src="${window.location.origin}/embed${path}" width="100%" style="aspect-ratio:16/9;border:0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`
+/** Direct responsive player URL for embedding in apps that accept a URL (no iframe markup). */
+export const liveEmbedUrl = (slug: string) => `${window.location.origin}/embed/live/${slug}`
+export const embedCode = (path: string) => `${window.location.origin}/embed${path}`
 
 // ---- public resolve (anonymous, through the Edge Function) ----
 export type ResolveStatus = 'not_found' | 'disabled' | 'expired' | 'limit' | 'password_required' | 'wrong_password' | 'locked' | 'error'
