@@ -125,9 +125,9 @@ export default function PublicLivePage({ embed = false }: { embed?: boolean }) {
               prominent={embed}
               centerAction={embed ? (
                 <button type="button" onClick={togglePlayerFullscreen}
-                  className="inline-flex items-center justify-center gap-2 min-h-12 px-9 sm:px-12 rounded-xl bg-[var(--acc)] text-black text-base sm:text-lg font-extrabold shadow-[0_0_22px_color-mix(in_srgb,var(--acc)_30%,transparent)] hover:brightness-110 active:scale-[.98] transition"
+                  className="inline-flex items-center justify-center gap-2 min-h-10 px-4 sm:px-5 rounded-lg !bg-[#B8FF3B] !text-[#07100A] text-sm sm:text-base font-bold border border-[#D7FF8B] shadow-[0_0_16px_rgba(184,255,59,.22)] hover:brightness-105 active:scale-[.98] transition whitespace-nowrap"
                   aria-label="تكبير شاشة المباراة" title="تكبير شاشة المباراة">
-                  <span>⛶</span>
+                  <span className="text-lg leading-none">⛶</span>
                   <span>تكبير شاشة المباراة</span>
                 </button>
               ) : undefined}
