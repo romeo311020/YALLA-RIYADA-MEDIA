@@ -1,0 +1,80 @@
+@import './fonts.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { color-scheme: dark; -webkit-tap-highlight-color: transparent; }
+  body {
+    @apply bg-ink text-white font-ui antialiased;
+    font-synthesis: none; /* never fake bold/italic */
+    font-variant-numeric: tabular-nums;
+    background-image:
+      linear-gradient(rgba(184, 255, 59, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(184, 255, 59, 0.035) 1px, transparent 1px),
+      radial-gradient(1100px 440px at 100% -10%, rgba(184, 255, 59, 0.07), transparent 65%);
+    background-size: 36px 36px, 36px 36px, auto;
+    background-attachment: fixed;
+  }
+  h1, h2, h3, .font-brand { @apply font-display; }
+  ::selection { background: rgba(184, 255, 59, 0.3); color: #fff; }
+  :focus-visible { outline: 2px solid #B8FF3B; outline-offset: 2px; }
+  input, select, textarea { caret-color: #B8FF3B; }
+
+  /* terminal-style page titles: "> Title_" typed in */
+  main h1 { @apply font-extrabold tracking-tight; display: inline-block; animation: typeIn 0.9s steps(22) both; }
+  main h1::before { content: '>'; color: #B8FF3B; margin-inline-end: 0.5rem; }
+  main h1::after { content: '_'; color: #B8FF3B; margin-inline-start: 0.15rem; animation: blink 1s steps(2, start) infinite; }
+  [dir='ltr'] main h1 { animation-name: typeInLtr; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
+  }
+}
+
+@layer components {
+  .card { @apply bg-navy-900/85 border border-line rounded-lg backdrop-blur-sm; }
+  .input {
+    @apply w-full h-11 rounded-md bg-black/40 border border-lime/20 px-3 text-sm
+           placeholder:text-muted focus:border-lime focus:outline-none transition-colors;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 h-11 px-5 rounded-md
+           bg-lime text-ink font-bold text-sm hover:bg-[#c9ff63]
+           disabled:opacity-50 disabled:cursor-not-allowed transition-colors;
+    box-shadow: 0 0 0 1px rgba(184, 255, 59, 0.5), 0 10px 30px -12px rgba(184, 255, 59, 0.6);
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 h-9 px-3 rounded-md
+           border border-lime/20 text-sm text-white/80 hover:bg-lime/10 hover:text-white hover:border-lime/40 transition-colors;
+  }
+  /* "$ status line" readout */
+  .term-line { @apply text-xs text-lime/80; }
+  .term-line::before { content: '$ '; color: #B8FF3B; }
+  .cursor::after { content: '_'; color: #B8FF3B; animation: blink 1s steps(2, start) infinite; }
+
+  /* grid + glow backdrop for login / public pages / empty states */
+  .pitch-bg {
+    background-color: #030604;
+    background-image:
+      radial-gradient(900px 420px at 90% -10%, rgba(184, 255, 59, 0.1), transparent 60%),
+      linear-gradient(rgba(184, 255, 59, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(184, 255, 59, 0.045) 1px, transparent 1px);
+    background-size: auto, 32px 32px, 32px 32px;
+  }
+
+  /* boot lines on the login screen appear one after another */
+  .boot-line { opacity: 0; animation: bootIn 0.01s forwards; }
+
+  /* cinema stage: edge-to-edge on phones, framed from tablets up */
+  .stage { @apply sm:rounded-xl sm:ring-1 sm:ring-lime/20; }
+  @media (min-width: 640px) {
+    .stage { box-shadow: 0 40px 120px -40px rgba(184, 255, 59, 0.25), 0 20px 60px -20px rgba(0, 0, 0, 0.9); }
+  }
+  .stage:fullscreen { border-radius: 0; box-shadow: none; }
+}
+
+@keyframes blink { to { visibility: hidden; } }
+@keyframes bootIn { to { opacity: 1; } }
+@keyframes typeIn { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
+@keyframes typeInLtr { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }

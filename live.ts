@@ -4,6 +4,12 @@ import type { PlayerAd } from './ads'
 export type LiveStatus = 'scheduled' | 'live' | 'ended'
 export type SourceType = 'hls' | 'file' | 'youtube' | 'iframe'
 
+export interface LiveServer {
+  label: string
+  source_type: SourceType
+  source_url: string
+}
+
 export interface LiveStream {
   id: string
   slug: string
@@ -18,17 +24,24 @@ export interface LiveStream {
   created_at: string
   ad_id: string | null
   ad_off: boolean
+  servers?: LiveServer[]
+  block_popups?: boolean
 }
 
 const COLS = 'id,slug,title,description,source_type,source_url,status,scheduled_at,show_logo,is_active,created_at,ad_id,ad_off'
 
 export async function listStreams(): Promise<LiveStream[]> {
-  const { data, error } = await client().from('live_streams').select(COLS).order('created_at', { ascending: false })
-  if (error) throw error
-  return (data ?? []) as LiveStream[]
+  // newer columns need the latest migrations; fall back so the page always loads
+  let last: unknown = null
+  for (const cols of [`${COLS},servers,block_popups`, `${COLS},servers`, COLS]) {
+    const q = await client().from('live_streams').select(cols).order('created_at', { ascending: false })
+    if (!q.error) return (q.data ?? []) as unknown as LiveStream[]
+    last = q.error
+  }
+  throw last
 }
 
-export type StreamInput = Pick<LiveStream, 'title' | 'description' | 'source_type' | 'source_url' | 'scheduled_at' | 'show_logo' | 'ad_id' | 'ad_off'>
+export type StreamInput = Pick<LiveStream, 'title' | 'description' | 'source_type' | 'source_url' | 'scheduled_at' | 'show_logo' | 'ad_id' | 'ad_off'> & { servers?: LiveServer[]; block_popups?: boolean }
 
 export async function createStream(i: StreamInput): Promise<string | null> {
   const { error } = await client().from('live_streams').insert(i)
@@ -55,6 +68,8 @@ export interface PublicLive {
   show_logo?: boolean
   source_type?: SourceType
   source_url?: string | null
+  servers?: LiveServer[]
+  block_popups?: boolean
   ad?: PlayerAd | null
 }
 

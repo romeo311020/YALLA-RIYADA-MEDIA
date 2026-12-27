@@ -69,9 +69,3 @@ Run `supabase/migrations/20260101000010_logo_bar_popups.sql`. Brand page: drag t
 
 ## Phase 7: terminal theme + phone layout
 New dark/green terminal look (typed page titles, grid backdrop), bottom tab bar on phones with a "More" sheet, bottom-sheet dialogs, edge-to-edge live stage on phones, reload/copy/share buttons and scrollable server tabs on the live page. No SQL needed.
-
-## Live player upgrade (Phase 7b)
-1. Run `supabase/migrations/20260101000011_live_poster.sql` in Supabase SQL Editor.
-2. Deploy the updated Vercel project.
-3. In Streams, optionally add a public HTTPS poster image URL for the stream. HLS and direct MP4/WebM use the YR player and display the poster before playback; external iframe providers retain their own internal controls.
-4. Brand logo position, size and opacity remain controlled from Player Brand settings.
