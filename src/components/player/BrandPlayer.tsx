@@ -23,6 +23,7 @@ interface Props {
   blockPopups?: boolean // external pages: block popups and redirects (sandbox)
   startMuted?: boolean // autoplay muted (default) or with sound, e.g. right after a user click
   className?: string
+  hideFullscreenControl?: boolean
 }
 
 const fmt = (s: number) => {
@@ -60,7 +61,7 @@ export function LogoMark({ brand, lifted }: { brand: Brand; lifted?: boolean }) 
   )
 }
 
-export default function BrandPlayer({ src, kind, brand, showLogo = true, title: _title, poster, live = false, downloadUrl, autoPlay = false, startMuted = true, blockPopups = true, className = '' }: Props) {
+export default function BrandPlayer({ src, kind, brand, showLogo = true, title: _title, poster, live = false, downloadUrl, autoPlay = false, startMuted = true, blockPopups = true, className = '', hideFullscreenControl = false }: Props) {
   const { t } = useI18n()
   const box = useRef<HTMLDivElement>(null)
   const vid = useRef<HTMLVideoElement>(null)
@@ -224,7 +225,7 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title: 
   // ---- YouTube: their picture, OUR control strip ----
   if (kind === 'youtube') {
     const id = src.match(/\/embed\/([\w-]{6,})/)?.[1]
-    if (id) return <YouTubePlayer videoId={id} brand={brand} showLogo={showLogo} live={live} autoPlay={autoPlay} startMuted={startMuted} className={className} />
+    if (id) return <YouTubePlayer videoId={id} brand={brand} showLogo={showLogo} live={live} autoPlay={autoPlay} startMuted={startMuted} className={className} hideFullscreenControl={hideFullscreenControl} />
   }
 
   // ---- External pages: their picture inside OUR frame ----
@@ -244,12 +245,14 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title: 
             sandbox={kind === 'iframe' && blockPopups ? 'allow-scripts allow-same-origin allow-presentation allow-forms' : undefined}
           />
           {kind === 'iframe' && showLogo && <LogoMark brand={brand} />}
-          <button
-            type="button" onClick={toggleFull} aria-label={full ? t('pl_exitFullscreen') : t('pl_fullscreen')}
-            className="absolute bottom-3 right-3 z-20 grid place-items-center w-11 h-11 rounded-xl bg-black/75 border border-white/20 text-white shadow-lg backdrop-blur-sm hover:bg-black/90 transition-colors"
-          >
-            {full ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
-          </button>
+          {!hideFullscreenControl && (
+            <button
+              type="button" onClick={toggleFull} aria-label={full ? t('pl_exitFullscreen') : t('pl_fullscreen')}
+              className="absolute bottom-3 right-3 z-20 grid place-items-center w-11 h-11 rounded-xl bg-black/75 border border-white/20 text-white shadow-lg backdrop-blur-sm hover:bg-black/90 transition-colors"
+            >
+              {full ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
+            </button>
+          )}
         </div>
       </div>
     )
@@ -386,7 +389,7 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title: 
           {kind !== 'audio' && document.pictureInPictureEnabled && (
             <button type="button" className={`${btn} hidden sm:grid`} onClick={pip} aria-label={t('pl_pip')}><PictureInPicture2 className="w-4 h-4" /></button>
           )}
-          {kind !== 'audio' && (
+          {kind !== 'audio' && !hideFullscreenControl && (
             <button type="button" className={btn} onClick={toggleFull} aria-label={t('pl_fullscreen')}>
               {full ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
             </button>

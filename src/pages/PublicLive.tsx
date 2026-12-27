@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { AlertTriangle, CalendarClock, Check, FileQuestion, Link2, Loader2, Maximize2, RadioTower, RefreshCw, Share2 } from 'lucide-react'
+import { AlertTriangle, CalendarClock, Check, FileQuestion, Link2, Loader2, RadioTower, RefreshCw, Share2 } from 'lucide-react'
 import AdGate from '../components/player/AdGate'
 import BrandBar from '../components/player/BrandBar'
 import BrandPlayer from '../components/player/BrandPlayer'
@@ -113,7 +113,7 @@ export default function PublicLivePage({ embed = false }: { embed?: boolean }) {
             <AdGate key={slug} ad={live.ad} live brand={brand} className={inner}>
               {(o) => (
                 <BrandPlayer key={`${src}-${nonce}`} src={src} kind={kind} brand={brand} poster={live.poster_url} title={live.title} showLogo={live.show_logo ?? true} live={kind !== 'video'}
-                  blockPopups={live.block_popups ?? true} autoPlay={o.autoPlay} startMuted={o.startMuted && !clicked} className={inner} />
+                  blockPopups={live.block_popups ?? true} autoPlay={o.autoPlay} startMuted={o.startMuted && !clicked} className={inner} hideFullscreenControl={embed} />
               )}
             </AdGate>
           </div>
@@ -122,10 +122,13 @@ export default function PublicLivePage({ embed = false }: { embed?: boolean }) {
               brand={brand}
               live={live.live_status === 'live'}
               showLogo={false}
-              right={embed ? (
-                <button type="button" onClick={togglePlayerFullscreen} aria-label={t('pl_fullscreen')} title={t('pl_fullscreen')}
-                  className="grid place-items-center w-9 h-9 rounded-md text-white/85 hover:bg-white/10 hover:text-white transition-colors">
-                  <Maximize2 className="w-4 h-4" />
+              prominent={embed}
+              centerAction={embed ? (
+                <button type="button" onClick={togglePlayerFullscreen}
+                  className="inline-flex items-center justify-center gap-2 min-h-12 px-9 sm:px-12 rounded-xl bg-[var(--acc)] text-black text-base sm:text-lg font-extrabold shadow-[0_0_22px_color-mix(in_srgb,var(--acc)_30%,transparent)] hover:brightness-110 active:scale-[.98] transition"
+                  aria-label="تكبير شاشة المباراة" title="تكبير شاشة المباراة">
+                  <span>⛶</span>
+                  <span>تكبير شاشة المباراة</span>
                 </button>
               ) : undefined}
             />

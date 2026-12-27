@@ -29,8 +29,8 @@ function loadYouTubeApi(): Promise<void> {
  * YouTube's own control bar is switched off with its official `controls=0` option. Their logo, title and links stay visible and
  * untouched; our buttons (play/pause, sound, fullscreen) live in a strip under the picture, never on top of it.
  */
-export default function YouTubePlayer({ videoId, brand, showLogo = true, live = false, autoPlay = true, startMuted = true, className = '' }: {
-  videoId: string; brand: Brand; showLogo?: boolean; live?: boolean; autoPlay?: boolean; startMuted?: boolean; className?: string
+export default function YouTubePlayer({ videoId, brand, showLogo = true, live = false, autoPlay = true, startMuted = true, className = '', hideFullscreenControl = false }: {
+  videoId: string; brand: Brand; showLogo?: boolean; live?: boolean; autoPlay?: boolean; startMuted?: boolean; className?: string; hideFullscreenControl?: boolean
 }) {
   const { t } = useI18n()
   const box = useRef<HTMLDivElement>(null)
@@ -127,11 +127,11 @@ export default function YouTubePlayer({ videoId, brand, showLogo = true, live = 
             />
           </>
         )}
-        right={(
+        right={!hideFullscreenControl ? (
           <button type="button" onClick={toggleFull} aria-label={t('pl_fullscreen')} className={btn}>
             {full ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
           </button>
-        )}
+        ) : undefined}
       />
     </div>
   )
