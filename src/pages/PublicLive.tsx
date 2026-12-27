@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { AlertTriangle, CalendarClock, Check, FileQuestion, Link2, Loader2, RadioTower, RefreshCw, Share2 } from 'lucide-react'
+import { AlertTriangle, CalendarClock, Check, FileQuestion, Link2, Loader2, Maximize2, RadioTower, RefreshCw, Share2 } from 'lucide-react'
 import AdGate from '../components/player/AdGate'
 import BrandBar from '../components/player/BrandBar'
 import BrandPlayer from '../components/player/BrandPlayer'
@@ -18,6 +18,7 @@ export default function PublicLivePage({ embed = false }: { embed?: boolean }) {
   const [clicked, setClicked] = useState(false)
   const [nonce, setNonce] = useState(0)
   const [copied, setCopied] = useState(false)
+  const playerStackRef = useRef<HTMLDivElement>(null)
   const stage = embed ? '' : 'stage'
 
   useEffect(() => { void loadBrand().then(setBrand).catch(() => undefined) }, [])
@@ -50,6 +51,12 @@ export default function PublicLivePage({ embed = false }: { embed?: boolean }) {
   }
   async function sharePage() {
     try { await navigator.share({ url: pageUrl }) } catch { /* cancelled */ }
+  }
+  function togglePlayerFullscreen() {
+    const target = playerStackRef.current
+    if (!target) return
+    if (document.fullscreenElement) void document.exitFullscreen()
+    else void target.requestFullscreen?.()
   }
 
   let body
@@ -100,15 +107,29 @@ export default function PublicLivePage({ embed = false }: { embed?: boolean }) {
           <div className="min-w-0"><p className="live-kicker">YALLA RIYADA <span>// LIVE BROADCAST</span></p><h1 className="!block !animate-none text-xl sm:text-2xl font-extrabold mt-2" dir="auto">{live.title || 'بث مباشر'}</h1>{live.description && <p className="text-sm text-white/55 mt-2 leading-7" dir="auto">{live.description}</p>}</div>
           <span className="live-state shrink-0"><i /> ON AIR</span>
         </header>}
-        <div className={`live-player-frame ${own ? `overflow-hidden bg-black ${stage}` : ''}`} data-protocol={cur.source_type.toUpperCase()}>
-          {/* the ad plays once per visit, not again when switching servers */}
-          <AdGate key={slug} ad={live.ad} live brand={brand} className={inner}>
-            {(o) => (
-              <BrandPlayer key={`${src}-${nonce}`} src={src} kind={kind} brand={brand} poster={live.poster_url} title={live.title} showLogo={live.show_logo ?? true} live={kind !== 'video'}
-                blockPopups={live.block_popups ?? true} autoPlay={o.autoPlay} startMuted={o.startMuted && !clicked} className={inner} />
-            )}
-          </AdGate>
-          {own && !embed && <BrandBar brand={brand} live={kind === 'hls'} showLogo={false} />}
+        <div ref={embed ? playerStackRef : undefined} className={embed ? 'live-embed-player-stack' : undefined}>
+          <div className={`live-player-frame ${own ? `overflow-hidden bg-black ${stage}` : ''}`} data-protocol={cur.source_type.toUpperCase()}>
+            {/* the ad plays once per visit, not again when switching servers */}
+            <AdGate key={slug} ad={live.ad} live brand={brand} className={inner}>
+              {(o) => (
+                <BrandPlayer key={`${src}-${nonce}`} src={src} kind={kind} brand={brand} poster={live.poster_url} title={live.title} showLogo={live.show_logo ?? true} live={kind !== 'video'}
+                  blockPopups={live.block_popups ?? true} autoPlay={o.autoPlay} startMuted={o.startMuted && !clicked} className={inner} />
+              )}
+            </AdGate>
+          </div>
+          {(embed || own) && (
+            <BrandBar
+              brand={brand}
+              live={live.live_status === 'live'}
+              showLogo={false}
+              right={embed ? (
+                <button type="button" onClick={togglePlayerFullscreen} aria-label={t('pl_fullscreen')} title={t('pl_fullscreen')}
+                  className="grid place-items-center w-9 h-9 rounded-md text-white/85 hover:bg-white/10 hover:text-white transition-colors">
+                  <Maximize2 className="w-4 h-4" />
+                </button>
+              ) : undefined}
+            />
+          )}
         </div>
 
         {!embed && <div className="live-telemetry mx-3 sm:mx-0" dir="ltr"><span><i /> CONNECTION ESTABLISHED</span><span>PROTOCOL: {cur.source_type.toUpperCase()}</span><span>NODE: {idx + 1}/{list.length}</span></div>}

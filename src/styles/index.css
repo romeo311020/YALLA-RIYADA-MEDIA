@@ -83,9 +83,12 @@
   .live-player-frame { position: relative; isolation: isolate; background: #020406; border-block: 1px solid rgba(184,255,59,.16); }
   /* Clean embed: server tabs + player only, locked to the viewport (no page scroll). */
   .live-embed-root { width: 100%; height: 100dvh; min-height: 0; overflow: hidden; display: flex; flex-direction: column; background: #000; }
-  .live-embed-root .live-page { flex: 1 1 auto; min-height: 0; width: 100%; overflow: hidden; }
-  .live-embed-root .live-player-frame { flex: 1 1 auto; min-height: 0; width: 100%; height: auto; overflow: hidden; border: 0; border-radius: 0; box-shadow: none; }
-  .live-embed-root .live-player-frame > * { width: 100%; }
+  .live-embed-root .live-page { flex: 1 1 auto; min-height: 0; width: 100%; overflow: hidden; display: flex; flex-direction: column; }
+  .live-embed-root .live-embed-player-stack { flex: 1 1 auto; min-height: 0; min-width: 0; width: 100%; overflow: hidden; display: flex; flex-direction: column; }
+  .live-embed-root .live-player-frame { flex: 1 1 auto; min-height: 0; min-width: 0; width: 100%; height: auto; overflow: hidden; display: flex; flex-direction: column; border: 0; border-radius: 0; box-shadow: none; }
+  .live-embed-root .live-player-frame > * { flex: 1 1 auto; min-height: 0; height: 100%; width: 100%; }
+  .live-embed-root .live-embed-player-stack > .relative.h-14 { flex: 0 0 3.5rem; }
+  .live-embed-player-stack:fullscreen { width: 100vw; height: 100dvh; min-height: 0; background: #000; }
   .live-embed-root .live-player-frame [class*="aspect-video"] { width: 100%; height: 100%; aspect-ratio: 16 / 9; }
   .live-embed-root .live-player-frame iframe,
   .live-embed-root .live-player-frame video { display: block; width: 100%; height: 100%; }
