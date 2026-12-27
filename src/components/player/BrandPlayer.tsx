@@ -157,6 +157,15 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title: 
     return () => document.removeEventListener('fullscreenchange', f)
   }, [])
 
+  useEffect(() => {
+    if (!full) return
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && !document.fullscreenElement) setFull(false) }
+    window.addEventListener('keydown', onKey)
+    return () => { document.body.style.overflow = previous; window.removeEventListener('keydown', onKey) }
+  }, [full])
+
   // ---- controls ----
   const poke = useCallback(() => {
     setUi(true)
@@ -179,9 +188,18 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title: 
   const toggleFull = () => {
     const el = box.current, v = vid.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null
     if (!el) return
-    if (document.fullscreenElement) void document.exitFullscreen()
-    else if (el.requestFullscreen) void el.requestFullscreen()
-    else v?.webkitEnterFullscreen?.() // iOS Safari
+    if (full || document.fullscreenElement) {
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
+      setFull(false)
+      return
+    }
+    // Prefer native fullscreen; use a fixed viewport overlay in embedded browsers/webviews
+    // where the Fullscreen API is unavailable or rejected.
+    if (el.requestFullscreen) {
+      void el.requestFullscreen().then(() => setFull(true)).catch(() => setFull(true))
+    } else if (v?.webkitEnterFullscreen) {
+      v.webkitEnterFullscreen()
+    } else setFull(true)
   }
   const pip = () => { const v = vid.current; if (!v) return; if (document.pictureInPictureElement) void document.exitPictureInPicture(); else void v.requestPictureInPicture?.().catch(() => undefined) }
   const pickLevel = (i: number) => { if (hlsRef.current) hlsRef.current.currentLevel = i; setLevel(i); setMenu(false) }
@@ -213,23 +231,26 @@ export default function BrandPlayer({ src, kind, brand, showLogo = true, title: 
   // Their controls stay theirs. Nothing is drawn over a YouTube player; the watermark is only used on other pages.
   if (kind === 'youtube' || kind === 'iframe') {
     return (
-      <div ref={box} dir="ltr" style={accent} className={`relative w-full bg-black overflow-hidden flex flex-col ${full ? 'h-full' : ''} ${className}`}>
-        <div className={`relative w-full bg-black ${full ? 'flex-1 min-h-0' : 'aspect-video'}`}>
+      <div
+        ref={box} dir="ltr" style={accent}
+        className={`${full ? 'fixed inset-0 z-[99999] !w-screen !h-[100dvh] !max-w-none' : 'relative w-full'} bg-black overflow-hidden ${className}`}
+      >
+        <div className={`relative w-full h-full bg-black overflow-hidden ${full ? 'min-h-0' : 'aspect-video'}`} style={!full ? { aspectRatio: '16 / 9' } : undefined}>
           <iframe
-            src={src} title="" className="absolute inset-0 w-full h-full border-0"
+            src={src} title="" scrolling="no"
+            className="absolute inset-0 block w-full h-full border-0 overflow-hidden"
+            style={{ overflow: 'hidden' }}
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"
             sandbox={kind === 'iframe' && blockPopups ? 'allow-scripts allow-same-origin allow-presentation allow-forms' : undefined}
           />
           {kind === 'iframe' && showLogo && <LogoMark brand={brand} />}
+          <button
+            type="button" onClick={toggleFull} aria-label={full ? t('pl_exitFullscreen') : t('pl_fullscreen')}
+            className="absolute bottom-3 right-3 z-20 grid place-items-center w-11 h-11 rounded-xl bg-black/75 border border-white/20 text-white shadow-lg backdrop-blur-sm hover:bg-black/90 transition-colors"
+          >
+            {full ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
+          </button>
         </div>
-        <BrandBar
-          brand={brand} live={live} showLogo={kind === 'youtube' && showLogo}
-          right={(
-            <button type="button" onClick={toggleFull} aria-label={t('pl_fullscreen')} className="grid place-items-center w-10 h-10 rounded-lg text-white/90 hover:text-white hover:bg-white/10 transition-colors shrink-0">
-              {full ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
-            </button>
-          )}
-        />
       </div>
     )
   }
