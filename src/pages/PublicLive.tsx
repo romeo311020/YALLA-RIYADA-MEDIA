@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { AlertTriangle, CalendarClock, FileQuestion, Loader2, RadioTower } from 'lucide-react'
+import { AlertTriangle, CalendarClock, Check, FileQuestion, Link2, Loader2, RadioTower, RefreshCw, Share2 } from 'lucide-react'
 import AdGate from '../components/player/AdGate'
 import BrandBar from '../components/player/BrandBar'
 import BrandPlayer from '../components/player/BrandPlayer'
@@ -16,6 +16,8 @@ export default function PublicLivePage({ embed = false }: { embed?: boolean }) {
   const [live, setLive] = useState<PublicLive | null>(null)
   const [active, setActive] = useState(0)
   const [clicked, setClicked] = useState(false)
+  const [nonce, setNonce] = useState(0)
+  const [copied, setCopied] = useState(false)
   const stage = embed ? '' : 'stage'
 
   useEffect(() => { void loadBrand().then(setBrand).catch(() => undefined) }, [])
@@ -29,6 +31,15 @@ export default function PublicLivePage({ embed = false }: { embed?: boolean }) {
     const id = window.setInterval(tick, 15000)
     return () => { off = true; window.clearInterval(id) }
   }, [slug])
+
+  const pageUrl = `${window.location.origin}/live/${slug}`
+  const canShare = typeof navigator !== 'undefined' && 'share' in navigator
+  async function copyLink() {
+    try { await navigator.clipboard.writeText(pageUrl); setCopied(true); window.setTimeout(() => setCopied(false), 1800) } catch { /* clipboard blocked */ }
+  }
+  async function sharePage() {
+    try { await navigator.share({ url: pageUrl }) } catch { /* cancelled */ }
+  }
 
   let body
   if (!live) {
@@ -59,30 +70,42 @@ export default function PublicLivePage({ embed = false }: { embed?: boolean }) {
     const own = kind === 'hls' || kind === 'video' // our own player: the strip goes under it
     const inner = own ? '' : stage
     body = (
-      <div className="space-y-3" style={{ ['--acc' as string]: brand.accent_color }}>
+      <div className="space-y-3 pb-6" style={{ ['--acc' as string]: brand.accent_color }}>
         <div className={own ? `overflow-hidden bg-black ${stage}` : ''}>
           {/* the ad plays once per visit, not again when switching servers */}
           <AdGate key={slug} ad={live.ad} live brand={brand} className={inner}>
             {(o) => (
-              <BrandPlayer key={src} src={src} kind={kind} brand={brand} showLogo={live.show_logo ?? true} live={kind !== 'video'}
+              <BrandPlayer key={`${src}-${nonce}`} src={src} kind={kind} brand={brand} showLogo={live.show_logo ?? true} live={kind !== 'video'}
                 blockPopups={live.block_popups ?? true} autoPlay={o.autoPlay} startMuted={o.startMuted && !clicked} className={inner} />
             )}
           </AdGate>
           {own && <BrandBar brand={brand} live={kind === 'hls'} showLogo={false} />}
         </div>
-        {list.length > 1 && (
-          <div className="flex flex-wrap justify-center gap-2" role="tablist" aria-label="servers">
-            {list.map((sv, i) => (
-              <button
-                key={i} type="button" role="tab" aria-selected={i === idx} onClick={() => { setActive(i); setClicked(true) }}
-                className={`h-10 min-w-[104px] px-4 rounded-[10px] border text-sm font-semibold transition-colors ${
-                  i === idx ? 'border-[var(--acc)] bg-[var(--acc)] text-black' : 'border-white/15 text-white/80 hover:bg-white/5'}`}
-              >
-                {sv.label || `${t('serverWord')} ${i + 1}`}
+
+        <div className={`flex flex-col gap-3 ${embed ? 'px-2' : 'px-3 sm:px-0'}`}>
+          {list.length > 1 && (
+            <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" role="tablist" aria-label="servers">
+              {list.map((sv, i) => (
+                <button
+                  key={i} type="button" role="tab" aria-selected={i === idx} onClick={() => { setActive(i); setClicked(true) }}
+                  className={`h-11 shrink-0 min-w-[116px] px-4 rounded-md border text-sm font-semibold transition-colors ${
+                    i === idx ? 'border-[var(--acc)] bg-[var(--acc)] text-black' : 'border-lime/25 bg-black/40 text-white/80 hover:bg-lime/10'}`}
+                >
+                  {sv.label || `${t('serverWord')} ${i + 1}`}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn-ghost !h-10" onClick={() => setNonce((n) => n + 1)}><RefreshCw className="w-4 h-4" /> {t('reloadPlayer')}</button>
+            {!embed && (
+              <button type="button" className="btn-ghost !h-10" onClick={() => void copyLink()}>
+                {copied ? <Check className="w-4 h-4 text-lime" /> : <Link2 className="w-4 h-4" />} {copied ? t('copyDone') : t('copyPageLink')}
               </button>
-            ))}
+            )}
+            {!embed && canShare && <button type="button" className="btn-ghost !h-10" onClick={() => void sharePage()}><Share2 className="w-4 h-4" /> {t('sharePage')}</button>}
           </div>
-        )}
+        </div>
       </div>
     )
   } else {

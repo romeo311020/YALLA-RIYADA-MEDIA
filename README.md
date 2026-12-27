@@ -66,3 +66,6 @@ Run `supabase/migrations/20260101000009_live_servers.sql`. Each stream can have 
 
 ## Phase 6f: free logo position, branded strip, popup blocking
 Run `supabase/migrations/20260101000010_logo_bar_popups.sql`. Brand page: drag the logo anywhere in the preview, edit the strip text. Streams: per-stream option to block popups/redirects from external pages.
+
+## Phase 7: terminal theme + phone layout
+New dark/green terminal look (typed page titles, grid backdrop), bottom tab bar on phones with a "More" sheet, bottom-sheet dialogs, edge-to-edge live stage on phones, reload/copy/share buttons and scrollable server tabs on the live page. No SQL needed.

@@ -56,6 +56,7 @@ export default function Dashboard() {
   return (
     <section className="space-y-6">
       <h1 className="text-2xl font-bold">{t('navDashboard')}</h1>
+      {stats && <p className="term-line" dir="ltr">files={stats.files_count} · storage={pct.toFixed(1)}% · trash={stats.trash_count}</p>}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {!stats ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24" />) : (

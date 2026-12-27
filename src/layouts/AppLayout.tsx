@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, Navigate, Outlet } from 'react-router-dom'
 import {
-  Film, LayoutDashboard, Link2, LogOut, Megaphone, Palette, Radio, UploadCloud, type LucideIcon,
+  Film, LayoutDashboard, Link2, LogOut, Megaphone, MoreHorizontal, Palette, Radio, UploadCloud, X, type LucideIcon,
 } from 'lucide-react'
 import Brand from '../components/Brand'
 import { useAuth } from '../contexts/AuthContext'
@@ -21,18 +21,22 @@ const ITEMS: Item[] = [
 
 const side = ({ isActive }: { isActive: boolean }) =>
   `flex items-center gap-3 h-10 px-4 text-sm border-s-2 transition-colors ${
-    isActive ? 'border-lime text-lime bg-white/[0.04] font-semibold' : 'border-transparent text-white/65 hover:text-white hover:bg-white/[0.03]'
-  }`
-const pill = ({ isActive }: { isActive: boolean }) =>
-  `inline-flex items-center gap-2 h-9 px-3 rounded-[10px] text-sm whitespace-nowrap transition-colors ${
-    isActive ? 'bg-lime/10 text-lime' : 'text-white/70 hover:bg-white/5'
+    isActive ? 'border-lime text-lime bg-lime/10 font-semibold' : 'border-transparent text-white/65 hover:text-white hover:bg-white/[0.04]'
   }`
 
 export default function AppLayout() {
   const { session, profile, loading, signOut } = useAuth()
   const { t, toggle } = useI18n()
+  const [more, setMore] = useState(false)
 
-  if (loading) return <div className="min-h-screen grid place-items-center text-muted">{t('loading')}</div>
+  useEffect(() => {
+    if (!more) return
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setMore(false) }
+    document.addEventListener('keydown', k)
+    return () => document.removeEventListener('keydown', k)
+  }, [more])
+
+  if (loading) return <div className="min-h-screen grid place-items-center text-muted cursor">{t('loading')}</div>
   if (!session) return <Navigate to="/login" replace />
 
   if (!profile || !profile.is_active) {
@@ -51,22 +55,29 @@ export default function AppLayout() {
   const items = ITEMS.filter((i) => (!i.staff || canStaff) && (!i.admin || profile.role === 'ADMIN'))
   const initials = (profile.full_name || profile.email || '?').trim().slice(0, 2).toUpperCase()
 
-  const links = (cls: (a: { isActive: boolean }) => string, withDividers: boolean): ReactNode =>
-    items.map((i) => (
-      <div key={i.to} className={withDividers && i.divider ? 'mt-3 pt-3 border-t border-line' : undefined}>
-        <NavLink to={i.to} end={i.end} className={cls}><i.icon className="w-[18px] h-[18px] shrink-0" /> {t(i.label)}</NavLink>
-      </div>
-    ))
+  // phone: four main tabs + "More"
+  const preferred = ['/', '/library', '/upload', canStaff ? '/streams' : '/links']
+  const tabs = preferred.map((to) => items.find((i) => i.to === to)).filter((i): i is Item => Boolean(i))
+  const rest = items.filter((i) => !tabs.includes(i))
+
+  const tabCls = ({ isActive }: { isActive: boolean }) =>
+    `relative flex flex-col items-center justify-center gap-1 min-h-14 text-[11px] transition-colors ${isActive ? 'text-lime' : 'text-white/60'}`
 
   return (
     <div className="min-h-screen">
       {/* desktop sidebar */}
-      <aside className="hidden lg:flex fixed inset-y-0 start-0 w-64 flex-col bg-navy-900 border-e border-line">
+      <aside className="hidden lg:flex fixed inset-y-0 start-0 w-64 flex-col bg-navy-900/95 border-e border-line">
         <div className="h-20 px-5 flex items-center"><Brand /></div>
-        <nav className="flex-1 py-2 overflow-y-auto" aria-label="main">{links(side, true)}</nav>
+        <nav className="flex-1 py-2 overflow-y-auto" aria-label="main">
+          {items.map((i) => (
+            <div key={i.to} className={i.divider ? 'mt-3 pt-3 border-t border-line' : undefined}>
+              <NavLink to={i.to} end={i.end} className={side}><i.icon className="w-[18px] h-[18px] shrink-0" /> {t(i.label)}</NavLink>
+            </div>
+          ))}
+        </nav>
         <div className="p-4 border-t border-line space-y-3">
           <div className="flex items-center gap-3">
-            <span className="grid place-items-center w-9 h-9 rounded-full bg-white/10 text-xs font-bold" dir="ltr">{initials}</span>
+            <span className="grid place-items-center w-9 h-9 rounded-md bg-lime/10 border border-lime/30 text-xs font-bold text-lime" dir="ltr">{initials}</span>
             <div className="min-w-0">
               <p className="text-sm truncate" dir="auto">{profile.full_name || profile.email}</p>
               <p className="text-xs text-muted">{t(`role_${profile.role}`)}</p>
@@ -79,23 +90,61 @@ export default function AppLayout() {
         </div>
       </aside>
 
-      {/* mobile / tablet top bar */}
-      <header className="lg:hidden border-b border-line bg-navy-900/90">
-        <div className="h-16 flex items-center justify-between px-4">
-          <Brand />
-          <div className="flex items-center gap-2">
-            <button onClick={toggle} className="btn-ghost">{t('language')}</button>
-            <button onClick={signOut} className="btn-ghost" aria-label={t('signOut')}><LogOut className="w-4 h-4" /></button>
-          </div>
-        </div>
-        <nav className="flex gap-1 px-4 pb-2 overflow-x-auto" aria-label="main">
-          {items.map((i) => <NavLink key={i.to} to={i.to} end={i.end} className={pill}><i.icon className="w-4 h-4" /> {t(i.label)}</NavLink>)}
-        </nav>
+      {/* phone top bar */}
+      <header className="lg:hidden sticky top-0 z-30 border-b border-line bg-navy-900/90 backdrop-blur" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+        <div className="h-14 flex items-center px-4"><Brand /></div>
       </header>
 
       <main className="lg:ps-64">
-        <div className="p-4 md:p-8 max-w-6xl mx-auto"><Outlet /></div>
+        <div className="p-4 md:p-8 pb-28 lg:pb-8 max-w-6xl mx-auto"><Outlet /></div>
       </main>
+
+      {/* phone bottom tab bar */}
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 bg-navy-900/95 backdrop-blur border-t border-line" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }} aria-label="tabs">
+        {tabs.map((i) => (
+          <NavLink key={i.to} to={i.to} end={i.end} className={tabCls}>
+            {({ isActive }) => (
+              <>
+                {isActive && <span className="absolute top-0 inset-x-5 h-0.5 bg-lime" />}
+                <i.icon className="w-5 h-5" />
+                <span className="truncate max-w-full px-1">{t(i.label)}</span>
+              </>
+            )}
+          </NavLink>
+        ))}
+        <button type="button" onClick={() => setMore(true)} className="flex flex-col items-center justify-center gap-1 min-h-14 text-[11px] text-white/60" aria-haspopup="dialog">
+          <MoreHorizontal className="w-5 h-5" /> {t('navMore')}
+        </button>
+      </nav>
+
+      {more && (
+        <div className="lg:hidden fixed inset-0 z-50 bg-black/70 grid items-end" onMouseDown={(e) => { if (e.target === e.currentTarget) setMore(false) }}>
+          <div role="dialog" aria-modal="true" aria-label={t('navMore')} className="card !rounded-b-none p-4 space-y-3" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 1rem)' }}>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="grid place-items-center w-9 h-9 rounded-md bg-lime/10 border border-lime/30 text-xs font-bold text-lime" dir="ltr">{initials}</span>
+                <div className="min-w-0">
+                  <p className="text-sm truncate" dir="auto">{profile.full_name || profile.email}</p>
+                  <p className="text-xs text-muted">{t(`role_${profile.role}`)}</p>
+                </div>
+              </div>
+              <button type="button" className="btn-ghost !h-9 !px-2" onClick={() => setMore(false)} aria-label={t('close')}><X className="w-4 h-4" /></button>
+            </div>
+            <div className="grid gap-1">
+              {rest.map((i) => (
+                <NavLink key={i.to} to={i.to} end={i.end} onClick={() => setMore(false)}
+                  className={({ isActive }) => `flex items-center gap-3 h-12 px-3 rounded-md text-sm ${isActive ? 'bg-lime/10 text-lime' : 'text-white/80 hover:bg-white/5'}`}>
+                  <i.icon className="w-5 h-5" /> {t(i.label)}
+                </NavLink>
+              ))}
+            </div>
+            <div className="flex gap-2 pt-1">
+              <button onClick={toggle} className="btn-ghost flex-1 !h-11">{t('language')}</button>
+              <button onClick={signOut} className="btn-ghost flex-1 !h-11"><LogOut className="w-4 h-4" /> {t('signOut')}</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

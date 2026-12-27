@@ -35,6 +35,10 @@ export default function Login() {
           <button type="button" onClick={toggle} className="btn-ghost">{t('language')}</button>
         </div>
 
+        <ul className="mb-4 space-y-1 text-xs text-lime/80" aria-hidden="true" dir="auto">
+          {['boot1', 'boot2', 'boot3'].map((k, i) => <li key={k} className="boot-line" style={{ animationDelay: `${i * 450}ms` }}>{t(k)}</li>)}
+        </ul>
+
         <form onSubmit={onSubmit} className="card p-6 space-y-4" noValidate>
           <h1 className="text-xl font-bold">{t('signIn')}</h1>
 
