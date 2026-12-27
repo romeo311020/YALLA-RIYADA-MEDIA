@@ -22,6 +22,17 @@ export default function PublicLivePage({ embed = false }: { embed?: boolean }) {
 
   useEffect(() => { void loadBrand().then(setBrand).catch(() => undefined) }, [])
   useEffect(() => { document.title = live?.title ? `${live.title} | YALLA RIYADA` : 'YALLA RIYADA | LIVE' }, [live?.title])
+  useEffect(() => {
+    if (!embed) return
+    const previous = document.body.style.overflow
+    const previousHtml = document.documentElement.style.overflow
+    document.body.style.overflow = 'hidden'
+    document.documentElement.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previous
+      document.documentElement.style.overflow = previousHtml
+    }
+  }, [embed])
 
   // poll so the page flips to the player the moment the stream goes live (and back when it ends)
   useEffect(() => {
@@ -68,9 +79,23 @@ export default function PublicLivePage({ embed = false }: { embed?: boolean }) {
     // our own player for HLS and direct video files; other sources show their picture inside our frame
     const kind = cur.source_type === 'file' ? 'video' : cur.source_type === 'iframe' ? 'iframe' : yt ? 'youtube' : 'hls'
     const own = kind === 'hls' || kind === 'video' // our own player: the strip goes under it
-    const inner = own ? '' : stage
+    const inner = embed ? 'w-full' : (own ? '' : stage)
+    const serverTabs = list.length > 1 ? (
+      <div className={`flex gap-1.5 overflow-x-auto [scrollbar-width:none] ${embed ? 'w-full shrink-0 p-1.5 bg-[#05090d]' : 'pb-1'}`} role="tablist" aria-label="servers">
+        {list.map((sv, i) => (
+          <button
+            key={i} type="button" role="tab" aria-selected={i === idx} onClick={() => { setActive(i); setClicked(true) }}
+            className={`h-10 shrink-0 min-w-[100px] flex-1 px-3 rounded-lg border text-sm font-semibold transition-all ${
+              i === idx ? 'border-[var(--acc)] bg-[var(--acc)] text-black' : 'border-white/10 bg-[#09111d] text-white/75 hover:border-[var(--acc)]/50'}`}
+          >
+            {sv.label || `${t('serverWord')} ${i + 1}`}
+          </button>
+        ))}
+      </div>
+    ) : null
     body = (
-      <div className="live-page space-y-4 pb-6" style={{ ['--acc' as string]: brand.accent_color }}>
+      <div className={`live-page ${embed ? 'w-full h-full min-h-0 flex flex-col gap-0 overflow-hidden' : 'space-y-4 pb-6'}`} style={{ ['--acc' as string]: brand.accent_color }}>
+        {embed && serverTabs}
         {!embed && <header className="live-heading mx-3 sm:mx-0 flex items-start justify-between gap-3">
           <div className="min-w-0"><p className="live-kicker">YALLA RIYADA <span>// LIVE BROADCAST</span></p><h1 className="!block !animate-none text-xl sm:text-2xl font-extrabold mt-2" dir="auto">{live.title || 'بث مباشر'}</h1>{live.description && <p className="text-sm text-white/55 mt-2 leading-7" dir="auto">{live.description}</p>}</div>
           <span className="live-state shrink-0"><i /> ON AIR</span>
@@ -83,34 +108,22 @@ export default function PublicLivePage({ embed = false }: { embed?: boolean }) {
                 blockPopups={live.block_popups ?? true} autoPlay={o.autoPlay} startMuted={o.startMuted && !clicked} className={inner} />
             )}
           </AdGate>
-          {own && <BrandBar brand={brand} live={kind === 'hls'} showLogo={false} />}
+          {own && !embed && <BrandBar brand={brand} live={kind === 'hls'} showLogo={false} />}
         </div>
 
         {!embed && <div className="live-telemetry mx-3 sm:mx-0" dir="ltr"><span><i /> CONNECTION ESTABLISHED</span><span>PROTOCOL: {cur.source_type.toUpperCase()}</span><span>NODE: {idx + 1}/{list.length}</span></div>}
-        <div className={`flex flex-col gap-3 ${embed ? 'px-2' : 'px-3 sm:px-0'}`}>
-          {list.length > 1 && (
-            <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" role="tablist" aria-label="servers">
-              {list.map((sv, i) => (
-                <button
-                  key={i} type="button" role="tab" aria-selected={i === idx} onClick={() => { setActive(i); setClicked(true) }}
-                  className={`h-11 shrink-0 min-w-[116px] px-4 rounded-xl border text-sm font-semibold transition-all ${
-                    i === idx ? 'border-[var(--acc)] bg-[var(--acc)] text-black shadow-[0_0_24px_color-mix(in_srgb,var(--acc)_22%,transparent)]' : 'border-white/10 bg-[#09111d]/90 text-white/75 hover:border-[var(--acc)]/50 hover:bg-white/5'}`}
-                >
-                  {sv.label || `${t('serverWord')} ${i + 1}`}
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn-ghost !h-10" onClick={() => setNonce((n) => n + 1)}><RefreshCw className="w-4 h-4" /> {t('reloadPlayer')}</button>
-            {!embed && (
+        {!embed && (
+          <div className="flex flex-col gap-3 px-3 sm:px-0">
+            {serverTabs}
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn-ghost !h-10" onClick={() => setNonce((n) => n + 1)}><RefreshCw className="w-4 h-4" /> {t('reloadPlayer')}</button>
               <button type="button" className="btn-ghost !h-10" onClick={() => void copyLink()}>
                 {copied ? <Check className="w-4 h-4 text-lime" /> : <Link2 className="w-4 h-4" />} {copied ? t('copyDone') : t('copyPageLink')}
               </button>
-            )}
-            {!embed && canShare && <button type="button" className="btn-ghost !h-10" onClick={() => void sharePage()}><Share2 className="w-4 h-4" /> {t('sharePage')}</button>}
+              {canShare && <button type="button" className="btn-ghost !h-10" onClick={() => void sharePage()}><Share2 className="w-4 h-4" /> {t('sharePage')}</button>}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     )
   } else {

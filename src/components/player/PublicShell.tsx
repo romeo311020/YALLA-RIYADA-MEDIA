@@ -3,7 +3,7 @@ import type { Brand } from '../../services/brand'
 
 /** Public (no login) page frame: just the stage. Edge-to-edge on phones. No name, header or footer. */
 export default function PublicShell({ brand, embed, children }: { brand: Brand; embed?: boolean; children: ReactNode }) {
-  if (embed) return <div className="min-h-[100dvh] bg-black grid place-items-center">{children}</div>
+  if (embed) return <div className="live-embed-root bg-black">{children}</div>
   return (
     <div
       className="min-h-[100dvh] pitch-bg flex items-start justify-center sm:p-6 lg:p-10"

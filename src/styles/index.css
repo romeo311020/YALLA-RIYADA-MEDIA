@@ -81,6 +81,20 @@
   .live-state { display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid rgba(248,65,65,.32); border-radius: 999px; background: rgba(248,65,65,.09); color: #ff7777; font: 800 10px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; }
   .live-state i { width: 7px; height: 7px; border-radius: 50%; background: #ff4545; box-shadow: 0 0 12px #ff4545; animation: livePulse 1.4s infinite; }
   .live-player-frame { position: relative; isolation: isolate; background: #020406; border-block: 1px solid rgba(184,255,59,.16); }
+  /* Clean embed: server tabs + player only, locked to the viewport (no page scroll). */
+  .live-embed-root { width: 100%; height: 100dvh; min-height: 0; overflow: hidden; display: flex; flex-direction: column; background: #000; }
+  .live-embed-root .live-page { flex: 1 1 auto; min-height: 0; width: 100%; overflow: hidden; }
+  .live-embed-root .live-player-frame { flex: 1 1 auto; min-height: 0; width: 100%; height: auto; overflow: hidden; border: 0; border-radius: 0; box-shadow: none; }
+  .live-embed-root .live-player-frame > * { width: 100%; }
+  .live-embed-root .live-player-frame [class*="aspect-video"] { width: 100%; height: 100%; aspect-ratio: 16 / 9; }
+  .live-embed-root .live-player-frame iframe,
+  .live-embed-root .live-player-frame video { display: block; width: 100%; height: 100%; }
+  .live-embed-root .live-player-frame::after { display: none; }
+  .live-embed-root .live-player-frame > div { min-height: 0; }
+  @media (max-width: 639px) {
+    .live-embed-root .live-player-frame { border-radius: 0; }
+  }
+
   .live-player-frame { width: 100%; min-width: 0; overflow: hidden; }
   .live-player-frame iframe { display: block; width: 100%; height: 100%; border: 0; overflow: hidden; }
   .live-player-frame .aspect-video { aspect-ratio: 16 / 9; }
