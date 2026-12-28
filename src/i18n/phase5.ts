@@ -1,5 +1,5 @@
 export const ar5: Record<string, string> = {
-  navLibrary: 'المكتبة', navLinks: 'الروابط', navStreams: 'البث المباشر', navBrand: 'هوية المشغل',
+  navLibrary: 'المكتبة', navLinks: 'الروابط', navStreams: 'البث المباشر', navShield: 'حماية المشغلات', navBrand: 'هوية المشغل',
   // player
   pl_play: 'تشغيل', pl_pause: 'إيقاف مؤقت', pl_mute: 'كتم الصوت', pl_unmute: 'تشغيل الصوت', pl_fullscreen: 'ملء الشاشة',
   pl_pip: 'نافذة عائمة', pl_settings: 'الإعدادات', pl_speed: 'السرعة', pl_quality: 'الجودة', pl_auto: 'تلقائي', pl_normal: 'عادي',
@@ -46,7 +46,7 @@ export const ar5: Record<string, string> = {
 }
 
 export const en5: Record<string, string> = {
-  navLibrary: 'Library', navLinks: 'Links', navStreams: 'Live', navBrand: 'Player brand',
+  navLibrary: 'Library', navLinks: 'Links', navStreams: 'Live', navShield: 'Player Shield', navBrand: 'Player brand',
   pl_play: 'Play', pl_pause: 'Pause', pl_mute: 'Mute', pl_unmute: 'Unmute', pl_fullscreen: 'Fullscreen',
   pl_pip: 'Picture in picture', pl_settings: 'Settings', pl_speed: 'Speed', pl_quality: 'Quality', pl_auto: 'Auto', pl_normal: 'Normal',
   pl_live: 'LIVE', pl_goLive: 'Jump to live', pl_download: 'Download', pl_back10: 'Back 10s', pl_fwd10: 'Forward 10s',

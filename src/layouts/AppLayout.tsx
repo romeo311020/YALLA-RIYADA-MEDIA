@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Navigate, Outlet } from 'react-router-dom'
 import {
-  Film, LayoutDashboard, Link2, LogOut, Megaphone, MoreHorizontal, Palette, Radio, UploadCloud, X, type LucideIcon,
+  Film, LayoutDashboard, Link2, LogOut, Megaphone, MoreHorizontal, Palette, Radio, ShieldCheck, UploadCloud, X, type LucideIcon,
 } from 'lucide-react'
 import Brand from '../components/Brand'
 import { useAuth } from '../contexts/AuthContext'
@@ -15,6 +15,7 @@ const ITEMS: Item[] = [
   { to: '/library', icon: Film, label: 'navLibrary' },
   { to: '/links', icon: Link2, label: 'navLinks', divider: true },
   { to: '/streams', icon: Radio, label: 'navStreams', staff: true },
+  { to: '/shield', icon: ShieldCheck, label: 'navShield', staff: true },
   { to: '/ads', icon: Megaphone, label: 'navAds', staff: true },
   { to: '/brand', icon: Palette, label: 'navBrand', admin: true, divider: true },
 ]
