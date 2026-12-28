@@ -42,3 +42,5 @@ export async function deleteShieldLink(id: string): Promise<boolean> {
 }
 
 export const shieldUrl = (slug: string) => `${window.location.origin}/shield/${slug}`
+export const shieldEmbedUrl = (slug: string) => `${window.location.origin}/embed/shield/${slug}`
+export const shieldEmbedCode = (slug: string) => `<iframe src="${shieldEmbedUrl(slug)}" title="Yalla Riyada Player" loading="lazy" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="width:100%;aspect-ratio:16/9;border:0;display:block;background:#000"></iframe>`

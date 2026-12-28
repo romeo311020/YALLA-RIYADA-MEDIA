@@ -27,6 +27,7 @@ export default function App() {
             <Route path="/embed/s/:slug" element={<PublicShare embed />} />
             <Route path="/embed/live/:slug" element={<PublicLive embed />} />
             <Route path="/shield/:slug" element={<PublicShield />} />
+            <Route path="/embed/shield/:slug" element={<PublicShield embed />} />
             <Route element={<AppLayout />}>
               <Route index element={<Dashboard />} />
               <Route path="upload" element={<UploadCenter />} />
